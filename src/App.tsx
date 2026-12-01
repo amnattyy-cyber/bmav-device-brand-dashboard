@@ -1,5 +1,6 @@
 "use client";
 
+import { reportMetrics } from "./executive-report";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { analyzeBrandExecutive, type ExecutiveBrandRow, type ExecutiveShopRow } from "./brand-executive-insights";
 import { dashboardForMonth, dashboardMonths, fallbackData, loadGoogleSheetData, sheetRefreshInterval, type DailySale, type DataRow } from "./google-sheet-data";
@@ -101,6 +102,10 @@ function momTone(current: number, previous: number) {
 }
 
 export default function Home() {
+  const [workspacePage, setWorkspacePage] = useState("overview");
+  const [productPage, setProductPage] = useState("Device");
+  const [copyStatus, setCopyStatus] = useState("");
+  const [manualCopy, setManualCopy] = useState(false);
   const [sourceData, setSourceData] = useState(fallbackData);
   const [selectedMonth, setSelectedMonth] = useState(fallbackData.latest.slice(0, 7));
   const availableMonths = useMemo(() => dashboardMonths(sourceData), [sourceData]);
@@ -945,24 +950,51 @@ export default function Home() {
     <button className={`capture-view-button ${modelTableCapture === capture ? "active" : ""}`} type="button" aria-pressed={modelTableCapture === capture} onClick={() => toggleModelCapture(capture, targetId)}><span aria-hidden="true">{modelTableCapture === capture ? "×" : "▣"}</span>{modelTableCapture === capture ? "ออกจาก Capture" : "Capture Table"}</button>
   );
 
+  const workspaceItems = [["overview","ภาพรวม"],["wow","WoW"],["mom","MoM"],["product","By Product"],["focus","Focus Model"],["staff","Staff Ranking"]];
+  const workspaceTitle = workspaceItems.find(([id])=>id===workspacePage)?.[1] ?? "ภาพรวม";
+  const unavailable = workspacePage === "staff" || (workspacePage === "product" && productPage !== "Device");
+  const report = reportMetrics(dailyValues, metric === "net" ? scopeRow.previousDailyNet ?? [] : scopeRow.previousDailyQty ?? [], metric === "net" ? scopeRow.targetNet : scopeRow.targetQty, selectedDay, daysInMonth, previousMonthDays);
+  const monthlyShopRows = shopViews.map(row=>({name:row.shop ?? String(row.code),current:sumTo(metric==="net"?row.dailyNet:row.dailyQty,report.matchedDays),previous:sumTo(metric==="net"?row.previousDailyNet??[]:row.previousDailyQty??[],report.matchedDays),target:metric==="net"?row.targetNet:row.targetQty}));
+  const changes = [...monthlyShopRows].sort((a,b)=>(b.current-b.previous)-(a.current-a.previous));
+  const fmt = (v:number) => integer.format(v)+(metric==="net"?" บาท":" เครื่อง");
+  const changeText = (rows:typeof monthlyShopRows) => rows.length ? rows.map(r=>r.name+" "+(r.current-r.previous>=0?"+":"")+fmt(r.current-r.previous)).join(" · ") : "ไม่มีในขอบเขตที่เลือก";
+  const reportLines:string[] = [
+    "สรุปผู้บริหาร · "+workspaceTitle+(workspacePage==="product"?" / "+productPage:"")+" · "+metricLabel,
+    data.month+" · ถึงวันที่ "+selectedDay+" · "+shopName+" · "+(workspacePage==="focus"?"ทุกรุ่น Entry Focus (ไม่ใช้ตัวกรอง Brand ด้านบน)":selectedBrand),
+    "ข้อมูลขายล่าสุด "+data.latest+" · "+(sourceStatus==="live"?"เชื่อมข้อมูลสำเร็จ":sourceStatus==="loading"?"กำลังโหลดข้อมูล":"ข้อมูลสำรอง ยังยืนยันความสดใหม่ไม่ได้"),
+  ];
+  if(unavailable) reportLines.push("ยังไม่เชื่อมข้อมูล "+(workspacePage==="staff"?"รายพนักงาน":productPage)+" จึงยังสรุปยอดขาย เป้าหมาย และอันดับไม่ได้","Action: เชื่อมข้อมูลจริงก่อนประเมินผลงาน ไม่มีการใช้ตัวเลขสาธิต");
+  else if(workspacePage==="focus"){
+    const rows=[...focusModelMonitor.rows].sort((a,b)=>b.total[modelSort]-a.total[modelSort]);
+    reportLines.push("ช่วง "+focusPeriodLabel+" · รวม "+integer.format(focusModelMonitor.total.qty)+" เครื่อง / "+integer.format(focusModelMonitor.total.net)+" บาท",
+      "รุ่นขายสูงสุด: "+(rows.filter(r=>r.total.qty>0).slice(0,3).map(r=>r.label+" "+integer.format(r.total.qty)+" เครื่อง").join(" · ")||"ยังไม่พบยอดขาย"),
+      "รุ่นยังไม่มียอดในช่วงที่เลือก: "+(rows.filter(r=>r.total.qty===0).map(r=>r.label).join(" · ")||"ไม่มี"),
+      data.stock.length?"Stock ล่าสุดที่โหลด "+integer.format(focusStockMonitor.total.balance)+" เครื่อง · เวลาเชื่อมต่อ "+(lastSync?.toLocaleString("th-TH")??"—")+" (ไม่ใช่เวลาตัดสต็อกต้นทาง)":"ยังโหลด Stock ไม่สำเร็จ จึงยังประเมินความพอขายไม่ได้",
+      "รุ่นมี Stock แต่ยังไม่มียอด: "+(focusStockMonitor.rows.filter(r=>r.balance>0&&rows.find(f=>f.key===r.key)?.total.qty===0).map(r=>r.label+" ("+integer.format(r.balance)+")").join(" · ")||"ไม่พบ"),
+      "Action: ตรวจ Stock รายสาขาของรุ่นขายดี และติดตามรุ่นมี Stock แต่ยังไม่มียอดก่อนเสนอโยกเครื่อง",
+      "ยังไม่มี Target รายรุ่นและเวลาตัด Stock ต้นทางในชุดข้อมูลนี้ จึงไม่แสดง %Ach รายรุ่นหรือยืนยันวันที่สต็อก");
+  } else if(data.hasMonthSales===false) reportLines.push("ยังไม่มีข้อมูลขายของเดือนที่เลือก จึงยังประเมินผลงานหรือแนวโน้มไม่ได้","Target เดือนนี้ "+fmt(metric==="net"?scopeRow.targetNet:scopeRow.targetQty),"Action: ตรวจการอัปเดตข้อมูลขายก่อนรายงานผล");
+  else {
+    reportLines.push("สถานะ: Actual "+fmt(report.actual)+" / Target "+fmt(metric==="net"?scopeRow.targetNet:scopeRow.targetQty)+" ("+(report.achievement==null?"ไม่มีเป้า":report.achievement.toFixed(1)+"%")+") · เวลาผ่านไป "+report.elapsed.toFixed(1)+"% · "+(report.achievement==null?"ยังประเมินไม่ได้":report.achievement>=report.elapsed?"ตามหรือเร็วกว่าแผน":"ช้ากว่าแผน")+" · คาดปิดเดือน "+fmt(report.runrate),
+      "รายวัน: วันที่ "+selectedDay+" "+fmt(report.latest)+" · เป้าเฉลี่ย/วัน "+fmt(report.dailyTarget)+" · ผ่านเป้า "+(report.passed??"—")+"/"+selectedDay+" วัน",
+      "MoM: วันที่ 1–"+report.matchedDays+" "+fmt(report.currentMatched)+" เทียบ "+fmt(report.base)+" ("+(report.rate==null?"ไม่มีฐาน":signed(report.rate))+")",
+      "WoW: "+wow.range.id+" "+shortDateRange(wow.period.currentStart,wow.period.currentEnd)+" เทียบ "+shortDateRange(wow.period.baseStart,wow.period.baseEnd)+" · "+wow.period.currentDays+" วันเท่ากัน · "+fmt(wow.current[metric])+" เทียบ "+fmt(wow.previous[metric])+" ("+wowRateLabel(metric==="net"?wow.netRate:wow.qtyRate)+")");
+    if(workspacePage==="wow"){
+      const key=metric==="net"?"deltaNet":"deltaQty";
+      const drivers=[...wow.shopDrivers].sort((a,b)=>b[key]-a[key]);
+      reportLines.push("สาขาเพิ่ม WoW: "+(drivers.filter(r=>r[key]>0).slice(0,3).map(r=>r.name+" +"+fmt(r[key])).join(" · ")||"ไม่มี"),"สาขาลด WoW: "+(drivers.filter(r=>r[key]<0).reverse().slice(0,3).map(r=>r.name+" "+fmt(r[key])).join(" · ")||"ไม่มี"));
+    }else reportLines.push("สาขาเพิ่ม MoM: "+changeText(changes.filter(r=>r.current>r.previous).slice(0,3)),"สาขาลด MoM: "+changeText(changes.filter(r=>r.current<r.previous).reverse().slice(0,3)));
+    const noSales=monthlyShopRows.filter(r=>r.target>0&&r.current===0);
+    reportLines.push("สาขามีเป้าแต่ยังไม่มียอดในช่วงเทียบ MoM: "+noSales.length+" สาขา"+(noSales.length?" · "+noSales.map(r=>r.name).join(", "):""),"Action: ติดตามสาขาที่ยอดลดลงและสาขาที่ยังไม่มียอด กำหนดเป้ารายวัน และตรวจ Stock ก่อนเสนอโยกเครื่อง","ข้อสังเกต: การเปลี่ยนแปลงยอดขายยังไม่ยืนยันว่าสต็อก โปรโมชั่น หรือพนักงานเป็นสาเหตุ ต้องตรวจสอบเพิ่มเติม");
+  }
+  const reportText=reportLines.join("\n");
+  const copyReport=async()=>{try{await navigator.clipboard.writeText(reportText);setCopyStatus("คัดลอกแล้ว");}catch{setManualCopy(true);setCopyStatus("เลือกข้อความด้านล่างเพื่อคัดลอก");}};
   return (
-    <main className={matrixCapture ? "matrix-capture-active" : modelTableCapture ? `model-table-capture-active capture-${modelTableCapture}` : ""}>
-      <section className="hero shell">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="live-dot" /> BMAV • DEVICE PERFORMANCE</div>
-          <h1>Device by Brand<br /><span>{data.month}</span></h1>
-          <p>Dashboard ที่ Focus ด้าน Net Amount พร้อมสลับดู Qty, เลือก Brand, สาขา, วันที่ขาย และมุม Performance แบบ Daily, MTD, Achieve to Date หรือ Run Rate ได้ในหน้าเดียว</p>
-          <a className="download-button" href="https://bmav-device-brand-aug26.amnattyy.chatgpt.site/BMAV_Device_By_Brand_Dashboard.xlsx">ดาวน์โหลด Excel <span aria-hidden="true">↓</span></a>
-        </div>
-        <div className="hero-visual" aria-label={`Achievement ${achievement.toFixed(1)}%`}>
-          <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-          <div className="score-ring" style={{ "--score": Math.min(achievement, 100), "--accent": selectedColor } as React.CSSProperties}>
-            <div><strong>{data.hasMonthSales === false ? "—" : `${achievement.toFixed(1)}%`}</strong><span>{data.hasMonthSales === false ? "รอยอดขาย" : scoreRingLabel}</span></div>
-          </div>
-          <div className="as-of">{data.hasMonthSales === false ? "รอยอดขายเดือนนี้" : `ข้อมูล ณ ${thaiDate(selectedDay)}`}</div>
-        </div>
-      </section>
-
+    <main data-workspace-page={workspacePage} data-product={productPage} className={matrixCapture ? "matrix-capture-active" : modelTableCapture ? `model-table-capture-active capture-${modelTableCapture}` : ""}>
+      <aside className="workspace-sidebar"><div className="workspace-logo">BMAV <span>Central</span></div><p>PERFORMANCE WORKSPACE</p><nav aria-label="เมนู Performance">{workspaceItems.map(([id,label])=><button key={id} className={workspacePage===id?"active":""} aria-current={workspacePage===id?"page":undefined} onClick={()=>{setWorkspacePage(id);setMatrixCapture(false);setModelTableCapture(null);setCopyStatus("");setManualCopy(false);window.scrollTo({top:0});}}>{label}</button>)}</nav><div className="workspace-sidebar-foot">ข้อมูลตามตัวกรองที่เลือก<br/>รีเฟรชทุก 5 นาที</div></aside>
+      <header className="workspace-header shell"><div><small>BMAV CENTRAL / PERFORMANCE</small><h1>{workspaceTitle}</h1><p>{data.month} · Device Performance · {shopName}</p></div><span className={`source-badge ${sourceStatus}`}>{sourceStatus==="live"?"LIVE":sourceStatus==="loading"?"กำลังโหลด":"ข้อมูลสำรอง"}</span></header>
+      {(workspacePage==="product"||workspacePage==="staff")&&<div className="workspace-product-tabs shell">{["Device","GIA","Postpay","TOL"].map(p=><button key={p} className={productPage===p?"active":""} onClick={()=>setProductPage(p)}>{p}</button>)}</div>}
+      {unavailable&&<section className="workspace-empty shell"><h2>{workspacePage==="staff"?"Staff Ranking":productPage}</h2><p>ยังไม่ได้เชื่อมข้อมูล{workspacePage==="staff"?"รายพนักงาน":productPage}กับ Dashboard นี้</p><p>เมื่อมีข้อมูลจริงจะแสดงยอดขาย เป้าหมาย อันดับ และบทสรุปตามตัวกรอง โดยไม่ใช้ข้อมูลสาธิต</p></section>}
       <nav className="month-tabs shell" aria-label="เลือกเดือน Dashboard">
         <span className="month-tabs-label">PERFORMANCE · 2026</span>
         <div className="month-tabs-buttons">
@@ -990,7 +1022,7 @@ export default function Home() {
         {data.hasMonthSales === false && <p>ยังไม่มีข้อมูลยอดขายเดือนนี้ แสดงเป้าสำหรับวางแผน โดยยังไม่ควรใช้ยอดศูนย์ประเมินผลงาน</p>}
       </section>}
 
-      <section className={`section executive-overview-section shell ${modelTableCapture === "executive-overview" ? "model-capture-target" : ""}`} aria-labelledby="executive-overview-title">
+      <section data-workspace="overview" className={`section executive-overview-section shell ${modelTableCapture === "executive-overview" ? "model-capture-target" : ""}`} aria-labelledby="executive-overview-title">
         <header className="executive-overview-heading">
           <div><span className="section-number">EXECUTIVE</span><h2 id="executive-overview-title">BMAV Brand Executive Overview</h2><p>ภาพรวมทุก Brand • {metricLabel} • {modeCopy.title} ณ {thaiDate(selectedDay)} • {shopName} • Insight สร้างอัตโนมัติตามตัวกรอง</p></div>
           <button className={`capture-view-button ${modelTableCapture === "executive-overview" ? "active" : ""}`} type="button" aria-pressed={modelTableCapture === "executive-overview"} onClick={() => toggleModelCapture("executive-overview", "executive-overview-title")}><span aria-hidden="true">{modelTableCapture === "executive-overview" ? "×" : "▣"}</span>{modelTableCapture === "executive-overview" ? "ออกจาก Capture" : "Capture Board"}</button>
@@ -1039,7 +1071,7 @@ export default function Home() {
         <footer className="executive-board-foot"><span>{allBrandWow.range.id}: {shortDateRange(allBrandWow.period.currentStart, allBrandWow.period.currentEnd)} เทียบ {previousWeekId(allBrandWow.range.id)}: {shortDateRange(allBrandWow.period.baseStart, allBrandWow.period.baseEnd)} • {allBrandWow.period.currentDays} วันเท่ากัน</span><b>ข้อมูล Google Sheet • อัปเดตตามตัวกรองปัจจุบัน</b></footer>
       </section>
 
-      <section className="section wow-section shell" aria-labelledby="wow-title">
+      <section data-workspace="wow" className="section wow-section shell" aria-labelledby="wow-title">
         <div className="section-heading wow-heading"><div><span className="section-number">WOW</span><h2 id="wow-title">Performance WoW</h2><p>{wow.range.id}: {shortDateRange(wow.period.currentStart, wow.period.currentEnd)} • เทียบฐาน {shortDateRange(wow.period.baseStart, wow.period.baseEnd)} • {weekDataStatus(wow.period)}</p></div><span className={`wow-status ${activeWowTone}`}>WoW {metric === "net" ? "Net" : "Qty"} {wowRateLabel(activeWowRate)}</span></div>
         <div className="week-picker" role="group" aria-label="เลือกช่วง Week on Week">
           {visibleWeekRanges.map(({ range, index }) => {
@@ -1061,7 +1093,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section all-brand-wow-section shell" aria-labelledby="all-brand-wow-title">
+      <section data-workspace="wow" className="section all-brand-wow-section shell" aria-labelledby="all-brand-wow-title">
         <div className="section-heading all-brand-wow-heading">
           <div><span className="section-number">TABLE</span><h2 id="all-brand-wow-title">All Brand WoW</h2><p>{allBrandWow.range.id} • {shortDateRange(allBrandWow.period.currentStart, allBrandWow.period.currentEnd)} เทียบ {previousWeekId(allBrandWow.range.id)} • {shortDateRange(allBrandWow.period.baseStart, allBrandWow.period.baseEnd)} • {allBrandWow.period.currentDays} วันเท่ากัน • {shopName}</p></div>
           <div className="all-brand-wow-actions" role="group" aria-label="เลือกการเรียงตาราง All Brand WoW"><span>เรียงตามยอดสัปดาห์ปัจจุบัน</span><div className="segmented"><button className={brandWowSort === "net" ? "selected" : ""} onClick={() => setBrandWowSort("net")}>Net Amount</button><button className={brandWowSort === "qty" ? "selected" : ""} onClick={() => setBrandWowSort("qty")}>Qty</button></div></div>
@@ -1086,14 +1118,14 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="kpi-grid shell">
+      <section data-workspace="overview product" className="kpi-grid shell">
         <article className="kpi-card purple"><div className="kpi-icon">T</div><span>{modeCopy.target} {metricLabel}</span><strong>{displayValue(target)}</strong><small>{viewMode === "day" ? "เป้าหมายเฉลี่ยต่อวัน" : viewMode === "runrate" ? "เป้าหมายเต็มเดือน" : `เป้าหมายสะสม ${selectedDay} วัน`}</small></article>
         <article className="kpi-card blue"><div className="kpi-icon">A</div><span>{modeCopy.actual} {metricLabel}</span><strong>{displayValue(actual)}</strong><small>{viewMode === "day" ? `ยอดขายวันที่ ${selectedDay} ${shortMonth}` : viewMode === "runrate" ? `ประมาณการจากยอดสะสม ${selectedDay} วัน` : "ยอดขายสะสมถึงวันที่เลือก"}</small></article>
         <article className="kpi-card orange"><div className="kpi-icon">%</div><span>{modeCopy.achievement}</span><strong>{achievement.toFixed(1)}%</strong><small>{viewMode === "runrate" ? "คาดการณ์เทียบ Target เต็มเดือน" : viewMode === "day" ? "เทียบ Target Daily" : "เทียบ Target ถึงปัจจุบัน"}</small></article>
         <article className="kpi-card green"><div className="kpi-icon">G</div><span>{modeCopy.gap}</span><strong>{displayValue(actual - target)}</strong><small>{actual >= target ? "สูงกว่าเป้าหมาย" : `ยังขาด ${unit}`}</small></article>
       </section>
 
-      <section className="section shell">
+      <section data-workspace="product" className="section shell">
         <div className="section-heading"><div><span className="section-number">01</span><h2>Performance by Brand</h2><p>{metricLabel} • {modeCopy.title} • {shopName} • MoM vs {previousMonthName}<br /><span className="brand-wow-context">{wow.range.id}: {shortDateRange(wow.period.currentStart, wow.period.currentEnd)} เทียบ {shortDateRange(wow.period.baseStart, wow.period.baseEnd)} • จำนวนวันเท่ากัน {wow.period.currentDays} วัน</span></p></div><div className="legend"><i className="target" /> {modeCopy.target} <i className="actual" /> {modeCopy.actual}</div></div>
         <div className="brand-grid">
           {brandViews.map((item) => {
@@ -1111,7 +1143,7 @@ export default function Home() {
         {selectedBrand !== "ALL" && <button className="reset-link" onClick={() => chooseBrand("ALL")}>ดูภาพรวมทุก Brand</button>}
       </section>
 
-      <section className="section split-section shell">
+      <section data-workspace="overview product" className="section split-section shell">
         <div className="trend-panel panel">
           <div className="panel-head"><div><span className="section-number">02</span><h2>Daily Trend</h2><p>{metric === "net" ? "Net Amount" : "Qty"} • ยอดขายจริงรายวัน 1–{selectedDay} {shortMonth}</p></div><div className="trend-legend"><span><i className="actual-dot" /> Daily Sales</span></div></div>
           <div className="daily-chart" aria-label="กราฟยอดขายรายวัน">
@@ -1122,7 +1154,7 @@ export default function Home() {
         <aside className="focus-panel panel"><span className="section-number">PERFORMANCE FOCUS</span><h2>{metricLabel}</h2><p>{selectedBrand === "ALL" ? "ALL BRANDS" : selectedBrand} • {shopName}</p><div className="focus-meter"><span style={{ width: `${Math.min(achievement, 100)}%`, background: selectedColor }} /></div><div className="focus-stats"><span><small>{modeCopy.actual}</small><strong>{displayValue(actual)}</strong><small>{modeCopy.title}</small></span><span><small>{modeCopy.target}</small><strong>{displayValue(target)}</strong><small>{modeCopy.title}</small></span></div><div className="pace-note"><span>{modeCopy.short}</span><p>{viewMode === "runrate" ? `ประมาณการสิ้นเดือนจากยอดขายเฉลี่ย ${selectedDay} วัน` : `ข้อมูลถึงวันที่ ${thaiDate(selectedDay)}`} • เลือก Net Amount / Qty ได้ทันที</p></div></aside>
       </section>
 
-      <section className={`section model-area-section shell ${matrixCapture ? "capture-mode" : ""}`} aria-labelledby="model-area-title">
+      <section data-workspace="product" className={`section model-area-section shell ${matrixCapture ? "capture-mode" : ""}`} aria-labelledby="model-area-title">
         <div className="section-heading model-area-heading">
           <div><span className="section-number">03</span><h2 id="model-area-title">Brand x Shop · Ranking</h2><p>Top {modelAreaMatrix.topBrands.length} Brand ตาม {modeCopy.actual} {metricLabel} • {viewMode === "day" ? `วันที่ ${selectedDay} ${shortMonth}` : viewMode === "runrate" ? `ประมาณการสิ้นเดือนจากยอดสะสมถึง ${selectedDay} ${shortMonth}` : `ยอดสะสมถึง ${selectedDay} ${shortMonth}`} • รวมสาขาที่ไม่มี Target แต่มียอดขาย</p></div>
           <div className="matrix-actions"><button className={`capture-view-button ${matrixCapture ? "active" : ""}`} type="button" aria-pressed={matrixCapture} onClick={toggleMatrixCapture}><span aria-hidden="true">{matrixCapture ? "×" : "▣"}</span>{matrixCapture ? "ออกจาก Capture" : "Capture View"}</button><div className="matrix-ranking-control" role="group" aria-label="เลือกเกณฑ์จัดอันดับสี"><span>จัดสีตามอันดับ</span><div className="segmented"><button className={matrixRanking === "rank" ? "selected" : ""} onClick={() => setMatrixRanking("rank")}>Rank</button><button className={matrixRanking === "achieve" ? "selected" : ""} onClick={() => setMatrixRanking("achieve")}>% Ach</button><button className={matrixRanking === "runrate" ? "selected" : ""} onClick={() => setMatrixRanking("runrate")}>%Runrate</button></div></div></div>
@@ -1139,7 +1171,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section model-performance-section shell" aria-labelledby="model-performance-title" style={{ "--model-brand": modelColor } as React.CSSProperties}>
+      <section data-workspace="focus" className="section model-performance-section shell" aria-labelledby="model-performance-title" style={{ "--model-brand": modelColor } as React.CSSProperties}>
         <div className="section-heading model-performance-heading">
           <div><span className="section-number">MODEL</span><h2 id="model-performance-title">Model Performance</h2><p>ข้อมูล LIVE จาก Daily_Sales_Model • Daily ณ {thaiDate(selectedDay)} • {modelPerformance.range.id} {shortDateRange(modelPerformance.period.currentStart, modelPerformance.period.currentEnd)} เทียบ {modelPerformance.previousWeek} {shortDateRange(modelPerformance.period.baseStart, modelPerformance.period.baseEnd)} • {weekDataStatus(modelPerformance.period)}</p></div>
           <div className="model-performance-controls">
@@ -1276,7 +1308,7 @@ export default function Home() {
         </>}
       </section>
 
-      <section className="section shop-performance-section shell">
+      <section data-workspace="product" className="section shop-performance-section shell">
         <div className="section-heading shop-heading"><div><span className="section-number">04</span><h2>Shop Performance</h2><p>{selectedBrand === "ALL" ? "สาขาที่มี Target หรือยอดขายใน BMAV" : `สาขาที่มี Target หรือยอดขาย ${selectedBrand}`} • {modeCopy.title} • MoM เทียบ {previousMonthName}</p></div><span className="shop-count">{shopViews.length} สาขา</span></div>
         <section className="shop-brand-wow-card" aria-labelledby="shop-brand-wow-title" style={{ "--shop-wow-brand": brandColors[shopBrandWow.brand] ?? "#64748b" } as React.CSSProperties}>
           <header className="shop-brand-wow-head">
@@ -1331,6 +1363,8 @@ export default function Home() {
         </tbody></table></div>
       </section>
 
+      {workspacePage==="mom"&&<section className="section shell workspace-mom"><h2>MoM รายสาขา</h2><p>เทียบวันที่ 1–{report.matchedDays} ของทั้งสองเดือน · {metricLabel} · {selectedBrand} · {shopName}</p><div className="shop-table-wrap"><table><thead><tr><th>สาขา</th><th>เดือนก่อน</th><th>เดือนนี้</th><th>ผลต่าง</th><th>MoM</th></tr></thead><tbody>{[...monthlyShopRows].sort((a,b)=>b.current-a.current).map(r=><tr key={r.name}><th>{r.name}</th><td>{integer.format(r.previous)}</td><td>{integer.format(r.current)}</td><td>{signedInteger(r.current-r.previous)}</td><td>{momLabel(r.current,r.previous)}</td></tr>)}</tbody></table></div></section>}
+      <section className="workspace-report section shell" aria-labelledby="workspace-report-title"><div className="section-heading"><div><span className="section-number">EXECUTIVE REPORT</span><h2 id="workspace-report-title">บทสรุปผู้บริหาร · {workspaceTitle}</h2><p>ปรับตามเดือน วันที่ สาขา และหน่วยที่เลือก · MTD ใช้ยอดจริง ไม่ใช้ Forecast แทน Actual</p></div><button className="capture-view-button" onClick={copyReport}>คัดลอกสรุป</button></div><div className="workspace-report-lines">{reportLines.map((line,i)=><p key={i}>{line}</p>)}</div><span role="status">{copyStatus}</span>{manualCopy&&<textarea aria-label="ข้อความสรุปสำหรับคัดลอก" readOnly value={reportText} onFocus={e=>e.target.select()}/>}</section>
       <footer className="shell"><div><strong>BMAV</strong><span>Device by Brand Dashboard</span></div><p><span className={`source-badge ${sourceStatus}`}>{sourceStatus === "live" ? "LIVE · Google Sheet" : sourceStatus === "loading" ? "กำลังอัปเดต" : "ข้อมูลสำรอง"}</span> {data.hasMonthSales === false ? `ยังไม่มีข้อมูลขาย ${data.month}` : `Last updated ${thaiDate(latestDay)}`}{lastSync ? ` · Sync ${lastSync.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}` : ""}</p></footer>
     </main>
   );
