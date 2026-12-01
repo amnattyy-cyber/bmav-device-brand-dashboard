@@ -78,7 +78,7 @@ test("November target snapshot never leaks into another month", () => {
   const october = dashboardForMonth(fallbackData, "2026-10");
   close(october.totals.targetNet, 139215088.76);
   assert.notEqual(october.targetSource, targets.source);
-  const december = dashboardForMonth(fallbackData, "2026-12");
+  const december = dashboardForMonth(fallbackData, "2027-01");
   assert.equal(december.totals.targetNet, 0);
   assert.equal(december.deviceTargets, undefined);
 });

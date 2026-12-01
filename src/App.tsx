@@ -966,7 +966,7 @@ export default function Home() {
       <nav className="month-tabs shell" aria-label="เลือกเดือน Dashboard">
         <span className="month-tabs-label">PERFORMANCE · 2026</span>
         <div className="month-tabs-buttons">
-          {["2026-08", "2026-09", "2026-10", "2026-11"].map((month) => <button key={month} type="button" aria-pressed={selectedMonth === month} className={selectedMonth === month ? "active" : ""} onClick={() => { setSelectedMonth(month); setSelectedBrand("ALL"); setSelectedShops([]); }}>
+          {["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"].map((month) => <button key={month} type="button" aria-pressed={selectedMonth === month} className={selectedMonth === month ? "active" : ""} onClick={() => { setSelectedMonth(month); setSelectedBrand("ALL"); setSelectedShops([]); }}>
             {new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))}<small>2026</small>
           </button>)}
         </div>

@@ -1,0 +1,1064 @@
+{
+  "month": "2026-12",
+  "source": "202612_Target by Brand Dec'26 V.1(2).xlsx",
+  "device": [
+    {
+      "code": "80100478",
+      "shop": "True Shop Terminal 21",
+      "targetQty": 199.32687331633085,
+      "targetNet": 4555114.93
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "targetQty": 726.1522101695539,
+      "targetNet": 21751221.799999997
+    },
+    {
+      "code": "80100623",
+      "shop": "True Shop Central Rama 9",
+      "targetQty": 384.3666042123832,
+      "targetNet": 11382728.180000002
+    },
+    {
+      "code": "80100715",
+      "shop": "True Shop Fortune Town 1Fl.",
+      "targetQty": 74.29849645273677,
+      "targetNet": 1959803.86
+    },
+    {
+      "code": "80100729",
+      "shop": "True Shop Station Lotus's Rama 4",
+      "targetQty": 39.18356985075453,
+      "targetNet": 779715.4200000002
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "targetQty": 800.6691002923731,
+      "targetNet": 23912954.57
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "targetQty": 505.0538578220954,
+      "targetNet": 13890148.099999996
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "targetQty": 620.9405340636926,
+      "targetNet": 16617177.779999997
+    },
+    {
+      "code": "80101221",
+      "shop": "True Shop Emquartier",
+      "targetQty": 368.2554932574088,
+      "targetNet": 10440766.409999996
+    },
+    {
+      "code": "80101269",
+      "shop": "True Shop Mahboon Krong 4Fl.",
+      "targetQty": 216.92017261569046,
+      "targetNet": 5680096.000000001
+    },
+    {
+      "code": "80101349",
+      "shop": "True Shop Silom Complex",
+      "targetQty": 216.58840475544753,
+      "targetNet": 4633133.8
+    },
+    {
+      "code": "80101363",
+      "shop": "True Shop at Chamchuri Square 1",
+      "targetQty": 108.17103382282689,
+      "targetNet": 2073615.06
+    },
+    {
+      "code": "80101630",
+      "shop": "Kiosk Lotus's Ramindra",
+      "targetQty": 43.54661160925558,
+      "targetNet": 831883.4800000001
+    },
+    {
+      "code": "80101633",
+      "shop": "True Shop Makro Sri Ayutthaya",
+      "targetQty": 39.897386751140225,
+      "targetNet": 757923.5
+    },
+    {
+      "code": "80101667",
+      "shop": "True Shop Supreme Complex (D)",
+      "targetQty": 56.152041292622,
+      "targetNet": 826415.73
+    }
+  ],
+  "brands": [
+    {
+      "code": "80100478",
+      "shop": "True Shop Terminal 21",
+      "brand": "HONOR",
+      "targetQty": 6.999999999856121,
+      "targetNet": 21000.0
+    },
+    {
+      "code": "80100478",
+      "shop": "True Shop Terminal 21",
+      "brand": "IPAD",
+      "targetQty": 1.3333163883032282,
+      "targetNet": 30492.730000000003
+    },
+    {
+      "code": "80100478",
+      "shop": "True Shop Terminal 21",
+      "brand": "IPHONE",
+      "targetQty": 73.52776870553089,
+      "targetNet": 3327785.18
+    },
+    {
+      "code": "80100478",
+      "shop": "True Shop Terminal 21",
+      "brand": "OPPO",
+      "targetQty": 16.104257185514555,
+      "targetNet": 58019.49
+    },
+    {
+      "code": "80100478",
+      "shop": "True Shop Terminal 21",
+      "brand": "SAMSUNG",
+      "targetQty": 46.70521901761936,
+      "targetNet": 791545.1299999997
+    },
+    {
+      "code": "80100478",
+      "shop": "True Shop Terminal 21",
+      "brand": "TECNO",
+      "targetQty": 39.436660391480984,
+      "targetNet": 100692.93999999999
+    },
+    {
+      "code": "80100478",
+      "shop": "True Shop Terminal 21",
+      "brand": "VIVO",
+      "targetQty": 13.765025865270609,
+      "targetNet": 210709.80999999997
+    },
+    {
+      "code": "80100478",
+      "shop": "True Shop Terminal 21",
+      "brand": "XIAOMI",
+      "targetQty": 1.4546257627551022,
+      "targetNet": 14869.65
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "ALLDOCUBE",
+      "targetQty": 0.34821254845537863,
+      "targetNet": 1558.6
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "HONOR",
+      "targetQty": 44.72529043641646,
+      "targetNet": 255801.43
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "HUAWEI",
+      "targetQty": 7.677149321277144,
+      "targetNet": 247330.38000000003
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "INFINIX",
+      "targetQty": 0.1619333346752238,
+      "targetNet": 825.86
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "IPAD",
+      "targetQty": 32.076047656685134,
+      "targetNet": 688490.8000000003
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "IPHONE",
+      "targetQty": 336.08469401963134,
+      "targetNet": 15824461.559999997
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "OPPO",
+      "targetQty": 42.66438814110429,
+      "targetNet": 333253.29000000004
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "REALME",
+      "targetQty": 1.2996876480104775,
+      "targetNet": 7234.29
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "SAMSUNG",
+      "targetQty": 117.25674106015185,
+      "targetNet": 3088913.7800000003
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "TECNO",
+      "targetQty": 67.17008361920965,
+      "targetNet": 162834.54999999993
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "VIVO",
+      "targetQty": 36.94585284482093,
+      "targetNet": 699110.77
+    },
+    {
+      "code": "80100622",
+      "shop": "True Shop Central Rama 9 4Fl.",
+      "brand": "XIAOMI",
+      "targetQty": 39.742129539116036,
+      "targetNet": 441406.49
+    },
+    {
+      "code": "80100623",
+      "shop": "True Shop Central Rama 9",
+      "brand": "HONOR",
+      "targetQty": 44.20630109534754,
+      "targetNet": 270714.95999999996
+    },
+    {
+      "code": "80100623",
+      "shop": "True Shop Central Rama 9",
+      "brand": "INFINIX",
+      "targetQty": 2.3102314978256047,
+      "targetNet": 5891.09
+    },
+    {
+      "code": "80100623",
+      "shop": "True Shop Central Rama 9",
+      "brand": "IPAD",
+      "targetQty": 8.905247436660352,
+      "targetNet": 196309.73999999996
+    },
+    {
+      "code": "80100623",
+      "shop": "True Shop Central Rama 9",
+      "brand": "IPHONE",
+      "targetQty": 179.6833594604444,
+      "targetNet": 8718660.900000002
+    },
+    {
+      "code": "80100623",
+      "shop": "True Shop Central Rama 9",
+      "brand": "OPPO",
+      "targetQty": 25.187031420755794,
+      "targetNet": 265918.50999999995
+    },
+    {
+      "code": "80100623",
+      "shop": "True Shop Central Rama 9",
+      "brand": "REALME",
+      "targetQty": 2.9730061316724505,
+      "targetNet": 19759.39
+    },
+    {
+      "code": "80100623",
+      "shop": "True Shop Central Rama 9",
+      "brand": "SAMSUNG",
+      "targetQty": 47.02120120706706,
+      "targetNet": 1022860.6
+    },
+    {
+      "code": "80100623",
+      "shop": "True Shop Central Rama 9",
+      "brand": "TECNO",
+      "targetQty": 29.50867597407889,
+      "targetNet": 87956.58000000002
+    },
+    {
+      "code": "80100623",
+      "shop": "True Shop Central Rama 9",
+      "brand": "VIVO",
+      "targetQty": 27.65273103125389,
+      "targetNet": 671703.36
+    },
+    {
+      "code": "80100623",
+      "shop": "True Shop Central Rama 9",
+      "brand": "XIAOMI",
+      "targetQty": 16.91881895727725,
+      "targetNet": 122953.05
+    },
+    {
+      "code": "80100715",
+      "shop": "True Shop Fortune Town 1Fl.",
+      "brand": "HONOR",
+      "targetQty": 4.999999999897229,
+      "targetNet": 15000.0
+    },
+    {
+      "code": "80100715",
+      "shop": "True Shop Fortune Town 1Fl.",
+      "brand": "IPAD",
+      "targetQty": 1.0911776197097045,
+      "targetNet": 15854.84
+    },
+    {
+      "code": "80100715",
+      "shop": "True Shop Fortune Town 1Fl.",
+      "brand": "IPHONE",
+      "targetQty": 33.1743685919103,
+      "targetNet": 1540979.85
+    },
+    {
+      "code": "80100715",
+      "shop": "True Shop Fortune Town 1Fl.",
+      "brand": "SAMSUNG",
+      "targetQty": 22.029299567516365,
+      "targetNet": 353772.04999999993
+    },
+    {
+      "code": "80100715",
+      "shop": "True Shop Fortune Town 1Fl.",
+      "brand": "TECNO",
+      "targetQty": 9.000001125494215,
+      "targetNet": 15919.66
+    },
+    {
+      "code": "80100715",
+      "shop": "True Shop Fortune Town 1Fl.",
+      "brand": "VIVO",
+      "targetQty": 4.003649548208956,
+      "targetNet": 18277.46
+    },
+    {
+      "code": "80100729",
+      "shop": "True Shop Station Lotus's Rama 4",
+      "brand": "HONOR",
+      "targetQty": 4.999999999897229,
+      "targetNet": 15000.0
+    },
+    {
+      "code": "80100729",
+      "shop": "True Shop Station Lotus's Rama 4",
+      "brand": "IPAD",
+      "targetQty": 0.9738818961926303,
+      "targetNet": 14150.53
+    },
+    {
+      "code": "80100729",
+      "shop": "True Shop Station Lotus's Rama 4",
+      "brand": "IPHONE",
+      "targetQty": 14.692646445626783,
+      "targetNet": 620239.9900000001
+    },
+    {
+      "code": "80100729",
+      "shop": "True Shop Station Lotus's Rama 4",
+      "brand": "OPPO",
+      "targetQty": 0.559088781800276,
+      "targetNet": 6334.41
+    },
+    {
+      "code": "80100729",
+      "shop": "True Shop Station Lotus's Rama 4",
+      "brand": "SAMSUNG",
+      "targetQty": 4.091423743046976,
+      "targetNet": 68515.51000000001
+    },
+    {
+      "code": "80100729",
+      "shop": "True Shop Station Lotus's Rama 4",
+      "brand": "TECNO",
+      "targetQty": 7.000000836165439,
+      "targetNet": 12622.07
+    },
+    {
+      "code": "80100729",
+      "shop": "True Shop Station Lotus's Rama 4",
+      "brand": "VIVO",
+      "targetQty": 3.3449717997871304,
+      "targetNet": 35812.28
+    },
+    {
+      "code": "80100729",
+      "shop": "True Shop Station Lotus's Rama 4",
+      "brand": "XIAOMI",
+      "targetQty": 3.521556348238063,
+      "targetNet": 7040.63
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "brand": "ALLDOCUBE",
+      "targetQty": 0.34821254845537863,
+      "targetNet": 1558.6
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "brand": "HONOR",
+      "targetQty": 18.640912941337294,
+      "targetNet": 241712.41999999998
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "brand": "HUAWEI",
+      "targetQty": 10.862884155166721,
+      "targetNet": 314678.75
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "brand": "IPAD",
+      "targetQty": 33.220637769921325,
+      "targetNet": 724537.78
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "brand": "IPHONE",
+      "targetQty": 373.8891266657806,
+      "targetNet": 18508813.68
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "brand": "OPPO",
+      "targetQty": 63.124779443482126,
+      "targetNet": 574795.4599999998
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "brand": "REALME",
+      "targetQty": 5.466012660906893,
+      "targetNet": 30255.830000000005
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "brand": "SAMSUNG",
+      "targetQty": 113.82928823856099,
+      "targetNet": 1867575.7299999995
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "brand": "TECNO",
+      "targetQty": 78.43666237818084,
+      "targetNet": 164995.94
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "brand": "VIVO",
+      "targetQty": 46.718067633582635,
+      "targetNet": 899000.0100000001
+    },
+    {
+      "code": "80100836",
+      "shop": "True Shop Central World 4Fl.",
+      "brand": "XIAOMI",
+      "targetQty": 56.13251585699825,
+      "targetNet": 585030.37
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "brand": "ALLDOCUBE",
+      "targetQty": 0.34821254845537863,
+      "targetNet": 1558.6
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "brand": "HONOR",
+      "targetQty": 39.96741056678163,
+      "targetNet": 285927.38000000006
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "brand": "INFINIX",
+      "targetQty": 6.063433958101404,
+      "targetNet": 29597.260000000002
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "brand": "IPAD",
+      "targetQty": 16.015675736867376,
+      "targetNet": 320221.00999999995
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "brand": "IPHONE",
+      "targetQty": 212.03868527673927,
+      "targetNet": 10291078.329999996
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "brand": "OPPO",
+      "targetQty": 43.385078402374866,
+      "targetNet": 372606.5699999999
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "brand": "REALME",
+      "targetQty": 2.560517441291255,
+      "targetNet": 17831.12
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "brand": "SAMSUNG",
+      "targetQty": 81.89046153797818,
+      "targetNet": 1578899.4699999995
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "brand": "TECNO",
+      "targetQty": 59.277968152920366,
+      "targetNet": 141502.92000000004
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "brand": "VIVO",
+      "targetQty": 37.50522441686517,
+      "targetNet": 755049.0400000002
+    },
+    {
+      "code": "80101068",
+      "shop": "True Shop Central Rama 3",
+      "brand": "XIAOMI",
+      "targetQty": 6.001189783720496,
+      "targetNet": 95876.4
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "brand": "ALLDOCUBE",
+      "targetQty": 0.3520061125980531,
+      "targetNet": 1575.58
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "brand": "HONOR",
+      "targetQty": 41.50559380568407,
+      "targetNet": 229040.46
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "brand": "INFINIX",
+      "targetQty": 7.054184941031225,
+      "targetNet": 32750.58
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "brand": "IPAD",
+      "targetQty": 21.290330227457716,
+      "targetNet": 436061.11000000004
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "brand": "IPHONE",
+      "targetQty": 244.1161091077301,
+      "targetNet": 12054681.749999996
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "brand": "OPPO",
+      "targetQty": 50.2561994976746,
+      "targetNet": 481945.9899999999
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "brand": "REALME",
+      "targetQty": 0.8831415163616687,
+      "targetNet": 5655.4
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "brand": "SAMSUNG",
+      "targetQty": 107.5649807603136,
+      "targetNet": 2063938.4400000002
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "brand": "TECNO",
+      "targetQty": 66.43666077277527,
+      "targetNet": 145210.4
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "brand": "VIVO",
+      "targetQty": 42.58447823567885,
+      "targetNet": 818300.9800000001
+    },
+    {
+      "code": "80101186",
+      "shop": "True Shop Central Festival East Ville",
+      "brand": "XIAOMI",
+      "targetQty": 38.8968490863874,
+      "targetNet": 348017.0900000001
+    },
+    {
+      "code": "80101221",
+      "shop": "True Shop Emquartier",
+      "brand": "HONOR",
+      "targetQty": 10.068712048361599,
+      "targetNet": 41211.399999999994
+    },
+    {
+      "code": "80101221",
+      "shop": "True Shop Emquartier",
+      "brand": "IPAD",
+      "targetQty": 18.306921513319544,
+      "targetNet": 438161.12
+    },
+    {
+      "code": "80101221",
+      "shop": "True Shop Emquartier",
+      "brand": "IPHONE",
+      "targetQty": 165.52547475561187,
+      "targetNet": 8129719.119999997
+    },
+    {
+      "code": "80101221",
+      "shop": "True Shop Emquartier",
+      "brand": "OPPO",
+      "targetQty": 1.5802155470391392,
+      "targetNet": 28416.270000000004
+    },
+    {
+      "code": "80101221",
+      "shop": "True Shop Emquartier",
+      "brand": "REALME",
+      "targetQty": 0.15046758359173393,
+      "targetNet": 865.62
+    },
+    {
+      "code": "80101221",
+      "shop": "True Shop Emquartier",
+      "brand": "SAMSUNG",
+      "targetQty": 82.9362607160721,
+      "targetNet": 1468470.17
+    },
+    {
+      "code": "80101221",
+      "shop": "True Shop Emquartier",
+      "brand": "TECNO",
+      "targetQty": 59.26810296758052,
+      "targetNet": 141443.28999999998
+    },
+    {
+      "code": "80101221",
+      "shop": "True Shop Emquartier",
+      "brand": "VIVO",
+      "targetQty": 13.985420171501906,
+      "targetNet": 159623.17000000004
+    },
+    {
+      "code": "80101221",
+      "shop": "True Shop Emquartier",
+      "brand": "XIAOMI",
+      "targetQty": 16.433917954330347,
+      "targetNet": 32856.25
+    },
+    {
+      "code": "80101269",
+      "shop": "True Shop Mahboon Krong 4Fl.",
+      "brand": "HONOR",
+      "targetQty": 11.602969820247722,
+      "targetNet": 144671.45
+    },
+    {
+      "code": "80101269",
+      "shop": "True Shop Mahboon Krong 4Fl.",
+      "brand": "IPAD",
+      "targetQty": 1.4155030928066834,
+      "targetNet": 28435.450000000004
+    },
+    {
+      "code": "80101269",
+      "shop": "True Shop Mahboon Krong 4Fl.",
+      "brand": "IPHONE",
+      "targetQty": 83.88672456880707,
+      "targetNet": 3913944.6000000006
+    },
+    {
+      "code": "80101269",
+      "shop": "True Shop Mahboon Krong 4Fl.",
+      "brand": "OPPO",
+      "targetQty": 12.497147257537971,
+      "targetNet": 73472.58
+    },
+    {
+      "code": "80101269",
+      "shop": "True Shop Mahboon Krong 4Fl.",
+      "brand": "REALME",
+      "targetQty": 1.0536978400559036,
+      "targetNet": 6211.51
+    },
+    {
+      "code": "80101269",
+      "shop": "True Shop Mahboon Krong 4Fl.",
+      "brand": "SAMSUNG",
+      "targetQty": 38.4880378696301,
+      "targetNet": 882217.5599999999
+    },
+    {
+      "code": "80101269",
+      "shop": "True Shop Mahboon Krong 4Fl.",
+      "brand": "TECNO",
+      "targetQty": 39.54677750111622,
+      "targetNet": 166229.25999999998
+    },
+    {
+      "code": "80101269",
+      "shop": "True Shop Mahboon Krong 4Fl.",
+      "brand": "VIVO",
+      "targetQty": 20.79286224417872,
+      "targetNet": 439969.47000000003
+    },
+    {
+      "code": "80101269",
+      "shop": "True Shop Mahboon Krong 4Fl.",
+      "brand": "XIAOMI",
+      "targetQty": 7.636452421310082,
+      "targetNet": 24944.12
+    },
+    {
+      "code": "80101349",
+      "shop": "True Shop Silom Complex",
+      "brand": "HONOR",
+      "targetQty": 5.243154737359211,
+      "targetNet": 15786.51
+    },
+    {
+      "code": "80101349",
+      "shop": "True Shop Silom Complex",
+      "brand": "INFINIX",
+      "targetQty": 2.927936500966629,
+      "targetNet": 11853.23
+    },
+    {
+      "code": "80101349",
+      "shop": "True Shop Silom Complex",
+      "brand": "IPAD",
+      "targetQty": 1.3820699802052547,
+      "targetNet": 23963.21
+    },
+    {
+      "code": "80101349",
+      "shop": "True Shop Silom Complex",
+      "brand": "IPHONE",
+      "targetQty": 66.51024911518698,
+      "targetNet": 3141116.31
+    },
+    {
+      "code": "80101349",
+      "shop": "True Shop Silom Complex",
+      "brand": "OPPO",
+      "targetQty": 23.45674105233798,
+      "targetNet": 184174.97
+    },
+    {
+      "code": "80101349",
+      "shop": "True Shop Silom Complex",
+      "brand": "REALME",
+      "targetQty": 1.0536978400559036,
+      "targetNet": 6211.51
+    },
+    {
+      "code": "80101349",
+      "shop": "True Shop Silom Complex",
+      "brand": "SAMSUNG",
+      "targetQty": 48.5993652883459,
+      "targetNet": 879665.38
+    },
+    {
+      "code": "80101349",
+      "shop": "True Shop Silom Complex",
+      "brand": "TECNO",
+      "targetQty": 39.436660391480984,
+      "targetNet": 100692.93999999999
+    },
+    {
+      "code": "80101349",
+      "shop": "True Shop Silom Complex",
+      "brand": "VIVO",
+      "targetQty": 17.284828984016446,
+      "targetNet": 241364.4
+    },
+    {
+      "code": "80101349",
+      "shop": "True Shop Silom Complex",
+      "brand": "XIAOMI",
+      "targetQty": 10.69370086549225,
+      "targetNet": 28305.339999999997
+    },
+    {
+      "code": "80101363",
+      "shop": "True Shop at Chamchuri Square 1",
+      "brand": "HONOR",
+      "targetQty": 6.281324626221249,
+      "targetNet": 21173.65
+    },
+    {
+      "code": "80101363",
+      "shop": "True Shop at Chamchuri Square 1",
+      "brand": "IPAD",
+      "targetQty": 0.7721905950650967,
+      "targetNet": 11219.95
+    },
+    {
+      "code": "80101363",
+      "shop": "True Shop at Chamchuri Square 1",
+      "brand": "IPHONE",
+      "targetQty": 29.192320799606815,
+      "targetNet": 1312847.03
+    },
+    {
+      "code": "80101363",
+      "shop": "True Shop at Chamchuri Square 1",
+      "brand": "OPPO",
+      "targetQty": 11.658860376856019,
+      "targetNet": 61895.23000000001
+    },
+    {
+      "code": "80101363",
+      "shop": "True Shop at Chamchuri Square 1",
+      "brand": "REALME",
+      "targetQty": 3.3070050243935034,
+      "targetNet": 15466.110000000002
+    },
+    {
+      "code": "80101363",
+      "shop": "True Shop at Chamchuri Square 1",
+      "brand": "SAMSUNG",
+      "targetQty": 31.836326965648315,
+      "targetNet": 575455.66
+    },
+    {
+      "code": "80101363",
+      "shop": "True Shop at Chamchuri Square 1",
+      "brand": "TECNO",
+      "targetQty": 11.000001415250658,
+      "targetNet": 19217.25
+    },
+    {
+      "code": "80101363",
+      "shop": "True Shop at Chamchuri Square 1",
+      "brand": "VIVO",
+      "targetQty": 5.004560840018872,
+      "targetNet": 22846.82
+    },
+    {
+      "code": "80101363",
+      "shop": "True Shop at Chamchuri Square 1",
+      "brand": "XIAOMI",
+      "targetQty": 9.118443179766365,
+      "targetNet": 33493.36
+    },
+    {
+      "code": "80101630",
+      "shop": "Kiosk Lotus's Ramindra",
+      "brand": "HONOR",
+      "targetQty": 6.705412641489004,
+      "targetNet": 33877.75
+    },
+    {
+      "code": "80101630",
+      "shop": "Kiosk Lotus's Ramindra",
+      "brand": "IPAD",
+      "targetQty": 1.0911776197097045,
+      "targetNet": 15854.84
+    },
+    {
+      "code": "80101630",
+      "shop": "Kiosk Lotus's Ramindra",
+      "brand": "IPHONE",
+      "targetQty": 13.636657282340881,
+      "targetNet": 551704.92
+    },
+    {
+      "code": "80101630",
+      "shop": "Kiosk Lotus's Ramindra",
+      "brand": "OPPO",
+      "targetQty": 5.81534947147078,
+      "targetNet": 42646.47
+    },
+    {
+      "code": "80101630",
+      "shop": "Kiosk Lotus's Ramindra",
+      "brand": "SAMSUNG",
+      "targetQty": 3.6487586462253203,
+      "targetNet": 89679.43000000001
+    },
+    {
+      "code": "80101630",
+      "shop": "Kiosk Lotus's Ramindra",
+      "brand": "TECNO",
+      "targetQty": 5.000000547718074,
+      "targetNet": 9324.48
+    },
+    {
+      "code": "80101630",
+      "shop": "Kiosk Lotus's Ramindra",
+      "brand": "VIVO",
+      "targetQty": 3.9975022147069,
+      "targetNet": 78290.40000000001
+    },
+    {
+      "code": "80101630",
+      "shop": "Kiosk Lotus's Ramindra",
+      "brand": "XIAOMI",
+      "targetQty": 3.651753185594915,
+      "targetNet": 10505.19
+    },
+    {
+      "code": "80101633",
+      "shop": "True Shop Makro Sri Ayutthaya",
+      "brand": "HONOR",
+      "targetQty": 5.337172367256741,
+      "targetNet": 16090.62
+    },
+    {
+      "code": "80101633",
+      "shop": "True Shop Makro Sri Ayutthaya",
+      "brand": "IPAD",
+      "targetQty": 0.9738818961926303,
+      "targetNet": 14150.53
+    },
+    {
+      "code": "80101633",
+      "shop": "True Shop Makro Sri Ayutthaya",
+      "brand": "IPHONE",
+      "targetQty": 12.100654018808187,
+      "targetNet": 524837.09
+    },
+    {
+      "code": "80101633",
+      "shop": "True Shop Makro Sri Ayutthaya",
+      "brand": "OPPO",
+      "targetQty": 0.9318407306224787,
+      "targetNet": 15829.36
+    },
+    {
+      "code": "80101633",
+      "shop": "True Shop Makro Sri Ayutthaya",
+      "brand": "SAMSUNG",
+      "targetQty": 6.248597451506763,
+      "targetNet": 150392.73
+    },
+    {
+      "code": "80101633",
+      "shop": "True Shop Makro Sri Ayutthaya",
+      "brand": "TECNO",
+      "targetQty": 7.000000836165439,
+      "targetNet": 12622.07
+    },
+    {
+      "code": "80101633",
+      "shop": "True Shop Makro Sri Ayutthaya",
+      "brand": "VIVO",
+      "targetQty": 1.9779509743155657,
+      "targetNet": 7204.74
+    },
+    {
+      "code": "80101633",
+      "shop": "True Shop Makro Sri Ayutthaya",
+      "brand": "XIAOMI",
+      "targetQty": 5.327288476272416,
+      "targetNet": 16796.359999999997
+    },
+    {
+      "code": "80101667",
+      "shop": "True Shop Supreme Complex (D)",
+      "brand": "HONOR",
+      "targetQty": 5.131966579431502,
+      "targetNet": 15426.86
+    },
+    {
+      "code": "80101667",
+      "shop": "True Shop Supreme Complex (D)",
+      "brand": "IPAD",
+      "targetQty": 0.9344132833683368,
+      "targetNet": 13577.05
+    },
+    {
+      "code": "80101667",
+      "shop": "True Shop Supreme Complex (D)",
+      "brand": "IPHONE",
+      "targetQty": 11.183510019241542,
+      "targetNet": 485026.5
+    },
+    {
+      "code": "80101667",
+      "shop": "True Shop Supreme Complex (D)",
+      "brand": "OPPO",
+      "targetQty": 6.665027783987126,
+      "targetNet": 27812.660000000003
+    },
+    {
+      "code": "80101667",
+      "shop": "True Shop Supreme Complex (D)",
+      "brand": "REALME",
+      "targetQty": 0.8516118946519807,
+      "targetNet": 4993.75
+    },
+    {
+      "code": "80101667",
+      "shop": "True Shop Supreme Complex (D)",
+      "brand": "SAMSUNG",
+      "targetQty": 17.64776397966536,
+      "targetNet": 147937.36
+    },
+    {
+      "code": "80101667",
+      "shop": "True Shop Supreme Complex (D)",
+      "brand": "TECNO",
+      "targetQty": 7.000000836165439,
+      "targetNet": 12622.07
+    },
+    {
+      "code": "80101667",
+      "shop": "True Shop Supreme Complex (D)",
+      "brand": "VIVO",
+      "targetQty": 6.737746916110715,
+      "targetNet": 119019.48000000001
+    }
+  ]
+}

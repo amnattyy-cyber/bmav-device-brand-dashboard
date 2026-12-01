@@ -3,6 +3,7 @@ import septemberTargets from "./september-targets.json";
 import fallbackJson from "./dashboard-data.json";
 import octoberTargets from "./october-targets.json";
 import novemberTargets from "./november-targets.json";
+import decemberTargets from "./december-targets.json";
 import { parseCsv, parseModelSalesTable, type ModelSale } from "./model-sales";
 import { focusModels, parseStockTable, type StockRow } from "./stock-data";
 
@@ -87,7 +88,7 @@ const SHEET_GIDS: Record<string, string> = {
 
 export const sheetRefreshInterval = REFRESH_INTERVAL_MS;
 
-const targetSnapshots = [augustTargets, septemberTargets, octoberTargets, novemberTargets];
+const targetSnapshots = [augustTargets, septemberTargets, octoberTargets, novemberTargets, decemberTargets];
 const targetSnapshotForMonth = (monthPrefix: string) => targetSnapshots.find((snapshot) => snapshot.month === monthPrefix);
 
 type GvizCell = { v?: string | number | null; f?: string | null } | null;
