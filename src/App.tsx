@@ -1,5 +1,6 @@
 "use client";
 
+import { PerformanceBreakdown } from "./PerformanceBreakdown";
 import { reportMetrics } from "./executive-report";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { analyzeBrandExecutive, type ExecutiveBrandRow, type ExecutiveShopRow } from "./brand-executive-insights";
@@ -950,7 +951,7 @@ export default function Home() {
     <button className={`capture-view-button ${modelTableCapture === capture ? "active" : ""}`} type="button" aria-pressed={modelTableCapture === capture} onClick={() => toggleModelCapture(capture, targetId)}><span aria-hidden="true">{modelTableCapture === capture ? "×" : "▣"}</span>{modelTableCapture === capture ? "ออกจาก Capture" : "Capture Table"}</button>
   );
 
-  const workspaceItems = [["overview","ภาพรวม"],["wow","WoW"],["mom","MoM"],["product","By Product"],["focus","Focus Model"],["staff","Staff Ranking"]];
+  const workspaceItems = [["overview","ภาพรวม"],["wow","WoW"],["mom","MoM"],["product","By Product"],["focus","Focus entry Model"],["staff","Staff Ranking"]];
   const workspaceTitle = workspaceItems.find(([id])=>id===workspacePage)?.[1] ?? "ภาพรวม";
   const unavailable = workspacePage === "staff" || (workspacePage === "product" && productPage !== "Device");
   const report = reportMetrics(dailyValues, metric === "net" ? scopeRow.previousDailyNet ?? [] : scopeRow.previousDailyQty ?? [], metric === "net" ? scopeRow.targetNet : scopeRow.targetQty, selectedDay, daysInMonth, previousMonthDays);
@@ -1205,7 +1206,7 @@ export default function Home() {
           </div>
 
           <section className={`focus-model-monitor-card focus-model-daily-card ${modelTableCapture === "focus-models" ? "model-capture-target" : ""}`} aria-labelledby="focus-model-monitor-title">
-            <header><div><span>MODEL FOCUS · DAILY MONITOR</span><h3 id="focus-model-monitor-title">ยอดขายรายวัน {focusModels.length} รุ่น Focus</h3><p>{data.month} • {focusPeriodLabel} • {shopName} • Samsung ก่อน ตามด้วยยอดขายรวม Brand ({modelSort === "net" ? "Net" : "QTY"})</p></div><div className="model-card-actions focus-model-actions"><div className="focus-period-controls"><label htmlFor="focus-date-filter"><span>วันที่ Focus</span><input id="focus-date-filter" type="date" min={`${monthPrefix}-01`} max={data.latest} value={formatDate(selectedDay)} onChange={(event) => selectDashboardDate(event.target.value, true)} /></label><div className="focus-view-control" role="group" aria-label={`เลือกมุมมองยอดขาย ${focusModels.length} รุ่น Focus`}><span>มุมมอง</span><div className="segmented"><button className={focusView === "daily" ? "selected" : ""} type="button" onClick={() => setFocusView("daily")}>Daily</button><button className={focusView === "mtd" ? "selected" : ""} type="button" onClick={() => setFocusView("mtd")}>MTD</button></div></div></div>{captureButton("focus-models", "focus-model-monitor-title")}</div></header>
+            <header><div><span>MODEL FOCUS · DAILY MONITOR</span><h3 id="focus-model-monitor-title">Focus entry Model · {focusModels.length} รุ่น</h3><p>รายการแคมเปญธันวาคม 2569 · จับคู่รุ่นและความจุตรงกันทุกสี · เป้าแคมเปญ 17,000 เครื่องไม่ใช่เป้า BMAV</p><p>TECNO POP20 ไม่รวมกับ POP20C · หากไม่พบรายการตรงรุ่นในแหล่งขาย ให้ตรวจรหัสสินค้าก่อนสรุป No Sales</p><p>{data.month} • {focusPeriodLabel} • {shopName} • Samsung ก่อน ตามด้วยยอดขายรวม Brand ({modelSort === "net" ? "Net" : "QTY"})</p></div><div className="model-card-actions focus-model-actions"><div className="focus-period-controls"><label htmlFor="focus-date-filter"><span>วันที่ Focus</span><input id="focus-date-filter" type="date" min={`${monthPrefix}-01`} max={data.latest} value={formatDate(selectedDay)} onChange={(event) => selectDashboardDate(event.target.value, true)} /></label><div className="focus-view-control" role="group" aria-label={`เลือกมุมมองยอดขาย ${focusModels.length} รุ่น Focus`}><span>มุมมอง</span><div className="segmented"><button className={focusView === "daily" ? "selected" : ""} type="button" onClick={() => setFocusView("daily")}>Daily</button><button className={focusView === "mtd" ? "selected" : ""} type="button" onClick={() => setFocusView("mtd")}>MTD</button></div></div></div>{captureButton("focus-models", "focus-model-monitor-title")}</div></header>
             <div className="focus-model-summary">{focusModelMonitor.rows.map((row) => <article key={row.key} style={{ "--focus-brand": brandColors[row.brand] ?? "#64748b" } as React.CSSProperties}><span>{row.label}</span><strong>{integer.format(row.total.qty)} เครื่อง</strong><small>Net ฿{integer.format(row.total.net)} • {row.activeShops} สาขา</small></article>)}</div>
             <div className="focus-model-table-wrap"><table className="focus-model-table focus-model-daily-table">
               <colgroup><col className="focus-daily-date-column" /><col span={focusModelMonitor.rows.length + 1} className="focus-daily-value-column" /></colgroup>
@@ -1216,7 +1217,7 @@ export default function Home() {
           </section>
 
           <section className={`focus-model-monitor-card focus-model-trend-card ${modelTableCapture === "focus-trend" ? "model-capture-target" : ""}`} aria-labelledby="focus-model-trend-title">
-            <header><div><span>MODEL FOCUS · DAILY TREND</span><h3 id="focus-model-trend-title">Trend By Model Focus</h3><p>ยอดขาย QTY รายวัน {focusModels.length} รุ่น • 1–{selectedDay} {shortMonth} • {shopName}</p></div><div className="model-card-actions"><p>สีเส้นแยกตาม Brand • จุดแสดงยอดขายรายวัน</p><button className={`capture-view-button ${modelTableCapture === "focus-trend" ? "active" : ""}`} type="button" aria-pressed={modelTableCapture === "focus-trend"} onClick={() => toggleModelCapture("focus-trend", "focus-model-trend-title")}><span aria-hidden="true">{modelTableCapture === "focus-trend" ? "×" : "▣"}</span>{modelTableCapture === "focus-trend" ? "ออกจาก Capture" : "Capture Chart"}</button></div></header>
+            <header><div><span>MODEL FOCUS · DAILY TREND</span><h3 id="focus-model-trend-title">Trend · Focus entry Model</h3><p>ยอดขาย QTY รายวัน {focusModels.length} รุ่น • 1–{selectedDay} {shortMonth} • {shopName}</p></div><div className="model-card-actions"><p>สีเส้นแยกตาม Brand • จุดแสดงยอดขายรายวัน</p><button className={`capture-view-button ${modelTableCapture === "focus-trend" ? "active" : ""}`} type="button" aria-pressed={modelTableCapture === "focus-trend"} onClick={() => toggleModelCapture("focus-trend", "focus-model-trend-title")}><span aria-hidden="true">{modelTableCapture === "focus-trend" ? "×" : "▣"}</span>{modelTableCapture === "focus-trend" ? "ออกจาก Capture" : "Capture Chart"}</button></div></header>
             <div className="focus-trend-chart-wrap">
               <svg className="focus-trend-chart" viewBox={`0 0 ${focusTrendChart.width} ${focusTrendChart.height}`} role="img" aria-label={`กราฟยอดขายรายวัน ${focusModels.length} รุ่น Focus ถึงวันที่ ${selectedDay} ${shortMonth}`}>
                 {focusTrendChart.ticks.map((tick) => <g key={tick.value}><line x1={focusTrendChart.left} x2={focusTrendChart.width - focusTrendChart.right} y1={tick.y} y2={tick.y} className="focus-trend-grid" /><text x={focusTrendChart.left - 12} y={tick.y + 4} className="focus-trend-y-label">{tick.value}</text></g>)}
@@ -1375,6 +1376,17 @@ export default function Home() {
         </tbody></table></div>
       </section>
 
+      {(workspacePage === "overview" || workspacePage === "wow") && <section className="section shell performance-breakdowns">
+        <div className="section-heading"><div><span className="section-number">{workspacePage === "wow" ? "WEEK COMPARISON" : "PERFORMANCE"}</span><h2>รายแบรนด์และรายสาขา</h2><p>{workspacePage === "wow" ? `${shortDateRange(wow.period.currentStart,wow.period.currentEnd)} เทียบ ${shortDateRange(wow.period.baseStart,wow.period.baseEnd)} · ${wow.period.currentDays} วันเท่ากัน` : `${modeCopy.title} · ถึง ${thaiDate(selectedDay)}`} · {metricLabel} ({unit}) · {shopName}</p></div></div>
+        {data.hasMonthSales === false ? <p>ยังไม่มีข้อมูลขายเดือนที่เลือก</p> : <>
+          <PerformanceBreakdown title="ราย Brand" unit={unit} comparison={workspacePage === "wow"} currentLabel={workspacePage === "wow" ? "สัปดาห์นี้" : modeCopy.actual} baseLabel={workspacePage === "wow" ? "สัปดาห์ก่อน" : modeCopy.target} rows={workspacePage === "wow"
+            ? wow.brandDrivers.map(r => ({name:r.name,current:r.current[metric],base:r.previous[metric]}))
+            : brandViews.filter(r => selectedBrand === "ALL" || r.brand === selectedBrand).map(r => ({name:r.brand,current:r.viewActual,base:r.viewTarget}))} />
+          <PerformanceBreakdown title="รายสาขา" unit={unit} comparison={workspacePage === "wow"} currentLabel={workspacePage === "wow" ? "สัปดาห์นี้" : modeCopy.actual} baseLabel={workspacePage === "wow" ? "สัปดาห์ก่อน" : modeCopy.target} rows={workspacePage === "wow"
+            ? wow.shopDrivers.map(r => ({name:r.name,current:r.current[metric],base:r.previous[metric]}))
+            : shopViews.map(r => ({name:r.shop ?? String(r.code),current:r.viewActual,base:r.viewTarget}))} />
+        </>}
+      </section>}
       {workspacePage === "mom" && <section className="section shell workspace-mom">
         <h2>MoM รายสาขา</h2>
         <p>เทียบวันที่ 1–{report.matchedDays} {previousMonthName} กับ 1–{report.matchedDays} {shortMonth} {yearNumber} · {metricLabel} ({unit}) · {selectedBrand} · {shopName}</p>

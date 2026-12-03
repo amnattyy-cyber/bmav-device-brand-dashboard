@@ -384,3 +384,11 @@ main[data-workspace-page] .filter-dock{display:flex;flex-wrap:wrap;gap:16px;padd
 .mom-shop-table small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
 .mom-shop-table .mom-value { font-size: 13px; }
 .mom-shop-table tfoot { font-weight: 700; background: #eef2ff; }
+.performance-breakdown { margin-top:24px; padding:24px; border:1px solid var(--line); border-radius:20px; background:white; }
+.performance-breakdown h3 { margin:0; font-size:20px; }.performance-breakdown header p { color:var(--muted); font-size:14px; }
+.breakdown-layout { display:grid; grid-template-columns:minmax(260px, .85fr) minmax(0,1.3fr); gap:28px; }
+.breakdown-legend { display:flex; gap:16px; margin-bottom:18px; font-size:13px; }.breakdown-legend i { display:inline-block; width:10px; height:10px; margin-right:6px; background:#7c3aed; }.breakdown-legend span:last-child i { background:#cbd5e1; }
+.breakdown-bar-row { margin-bottom:16px; }.breakdown-bar-row>div:first-child { display:flex; justify-content:space-between; gap:12px; font-size:13px; margin-bottom:5px; }.breakdown-bar-row b { font-weight:500; }.breakdown-bar-row span { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.breakdown-track { height:8px; background:#f5f3ff; margin-top:3px; border-radius:3px; overflow:hidden; }.breakdown-track i { display:block; height:100%; background:#7c3aed; }.breakdown-track.base { height:5px; background:#f8fafc; }.breakdown-track.base i { background:#cbd5e1; }
+.breakdown-table-wrap { overflow-x:auto; }.breakdown-table { min-width:540px; width:100%; }.breakdown-table th,.breakdown-table td { font-size:13px; padding:10px 8px; letter-spacing:normal; text-transform:none; width:auto; }.breakdown-table tr>:first-child { width:32%; white-space:normal; text-align:left; overflow-wrap:anywhere; }.breakdown-table tr>:not(:first-child) { width:17%; text-align:right; white-space:nowrap; }.breakdown-table tbody th { background:transparent; color:var(--ink); font-weight:500; }.breakdown-table tfoot { background:#eef2ff; font-weight:700; }
+@media(max-width:1150px) { .breakdown-layout { grid-template-columns:1fr; } }
