@@ -103,6 +103,8 @@ function momTone(current: number, previous: number) {
 }
 
 export default function Home() {
+  const [branchDimension, setBranchDimension] = useState<"brand" | "model">("brand");
+  const [branchModelQuery, setBranchModelQuery] = useState("");
   const [workspacePage, setWorkspacePage] = useState("overview");
   const [productPage, setProductPage] = useState("Device");
   const [copyStatus, setCopyStatus] = useState("");
@@ -1002,7 +1004,42 @@ export default function Home() {
       };
     }).sort((a, b) => b.monthActual - a.monthActual || a.brand.localeCompare(b.brand));
   })() : [];
-  const branchBrandTotal = branchBrandRows.reduce((total, row) => ({
+  const previousPrefix = new Date(Date.UTC(yearNumber, monthNumber - 2, 1)).toISOString().slice(0, 7);
+  const matchedEnd = String(report.matchedDays).padStart(2, "0");
+  const monthRanges = [
+    [`${previousPrefix}-01`, `${previousPrefix}-${matchedEnd}`],
+    [`${monthPrefix}-01`, `${monthPrefix}-${matchedEnd}`],
+  ] as const;
+  const weekRangesForBranch = [
+    [wow.period.baseStart, wow.period.baseEnd],
+    [wow.period.currentStart, wow.period.currentEnd],
+  ] as const;
+  const modelMode = workspacePage === "branch-brand" && branchDimension === "model";
+  const modelDates = new Set(modelMode ? data.modelSales.map(row => row.date) : []);
+  const coversModelPeriod = ([start, end]: readonly [string, string | null]) =>
+    Boolean(end && modelDates.has(start) && modelDates.has(end));
+  const monthAvailable = data.hasMonthSales !== false && (!modelMode || monthRanges.every(coversModelPeriod));
+  const weekAvailable = wow.period.currentDays > 0 && (!modelMode || weekRangesForBranch.every(coversModelPeriod));
+  const branchRows = modelMode ? (() => {
+    const groups = new Map<string, typeof data.modelSales>();
+    for (const row of data.modelSales) {
+      if (!isBranchSelected(row.code)) continue;
+      if (![...monthRanges, ...weekRangesForBranch].some(([start, end]) => end && row.date >= start && row.date <= end)) continue;
+      const key = `${row.brand} · ${row.model}`;
+      if (!key.toLocaleLowerCase().includes(branchModelQuery.trim().toLocaleLowerCase())) continue;
+      const group = groups.get(key);
+      if (group) group.push(row);
+      else groups.set(key, [row]);
+    }
+    return [...groups].map(([brand, rows]) => ({
+      brand,
+      monthBase: salesSnapshot(rows, ...monthRanges[0])[metric],
+      monthActual: salesSnapshot(rows, ...monthRanges[1])[metric],
+      weekBase: salesSnapshot(rows, ...weekRangesForBranch[0])[metric],
+      weekActual: salesSnapshot(rows, ...weekRangesForBranch[1])[metric],
+    })).sort((a, b) => b.monthActual - a.monthActual || b.weekActual - a.weekActual || a.brand.localeCompare(b.brand));
+  })() : branchBrandRows;
+  const branchBrandTotal = branchRows.reduce((total, row) => ({
     monthBase: total.monthBase + row.monthBase,
     monthActual: total.monthActual + row.monthActual,
     weekBase: total.weekBase + row.weekBase,
@@ -1436,7 +1473,7 @@ export default function Home() {
       </section>}
       {workspacePage === "branch-brand" && <section className="section shell workspace-mom" aria-labelledby="branch-brand-title">
         <div className="section-heading">
-          <div><h2 id="branch-brand-title">MoM / WoW รายสาขา แยกทุกแบรนด์</h2><p>{metricLabel} ({unit}) · NEW = มียอดจากฐาน 0</p></div>
+          <div><h2 id="branch-brand-title">MoM / WoW รายสาขา</h2><p>{metricLabel} ({unit}) · NEW = มียอดจากฐาน 0</p></div>
           <div className="filter-group shop-filter branch-brand-filter">
             <span className="filter-label">สาขา</span>
             <details className="shop-multiselect">
@@ -1450,24 +1487,32 @@ export default function Home() {
             </details>
           </div>
         </div>
-        {branchOptions.length ? <div className="shop-table-wrap"><table className="mom-shop-table branch-brand-table" aria-labelledby="branch-brand-title">
+        <div className="branch-view-controls">
+          <div className="segmented" role="group" aria-label="ระดับรายละเอียด">
+            <button type="button" aria-pressed={!modelMode} className={!modelMode ? "selected" : ""} onClick={() => setBranchDimension("brand")}>By Brand</button>
+            <button type="button" aria-pressed={modelMode} className={modelMode ? "selected" : ""} onClick={() => setBranchDimension("model")}>By Sub model</button>
+          </div>
+          {modelMode && <label>ค้นหาแบรนด์ / รุ่นย่อย <input type="search" value={branchModelQuery} onChange={event => setBranchModelQuery(event.target.value)} placeholder="เช่น A08 4/64GB" /></label>}
+        </div>
+        {modelMode && (!monthAvailable || !weekAvailable) && <p role="status">ข้อมูลขายรายรุ่นไม่ครอบคลุมช่วง{!monthAvailable && !weekAvailable ? " MoM และ WoW" : !monthAvailable ? " MoM" : " WoW"} ที่เลือก แสดง — ในช่วงที่เปรียบเทียบไม่ได้</p>}
+        {branchOptions.length && branchRows.length ? <div className="shop-table-wrap"><table className="mom-shop-table branch-brand-table" aria-labelledby="branch-brand-title">
           <thead>
-            <tr><th rowSpan={2} scope="col">แบรนด์</th>
+            <tr><th rowSpan={2} scope="col">{modelMode ? "แบรนด์ · รุ่นย่อย" : "แบรนด์"}</th>
               <th colSpan={4} scope="colgroup">MoM <small>1–{report.matchedDays} {previousMonthName} เทียบ 1–{report.matchedDays} {shortMonth}</small></th>
               <th colSpan={4} scope="colgroup">WoW <small>{shortDateRange(wow.period.baseStart, wow.period.baseEnd)} เทียบ {shortDateRange(wow.period.currentStart, wow.period.currentEnd)}</small></th>
             </tr>
             <tr>{["เดือนก่อน", "เดือนนี้", "ผลต่าง", "%MoM", "สัปดาห์ก่อน", "สัปดาห์นี้", "ผลต่าง", "%WoW"].map((label, index) => <th scope="col" key={index}>{label}</th>)}</tr>
           </thead>
-          <tbody>{branchBrandRows.map(row => <tr key={row.brand}>
+          <tbody>{branchRows.map(row => <tr key={row.brand}>
             <th scope="row">{row.brand}</th>
-            {branchComparisonCells(row.monthBase, row.monthActual, data.hasMonthSales !== false)}
-            {branchComparisonCells(row.weekBase, row.weekActual, wow.period.currentDays > 0)}
+            {branchComparisonCells(row.monthBase, row.monthActual, monthAvailable)}
+            {branchComparisonCells(row.weekBase, row.weekActual, weekAvailable)}
           </tr>)}</tbody>
-          <tfoot><tr><th scope="row">{allBranches ? "รวมทุกสาขา" : "รวมสาขาที่เลือก"}</th>
-            {branchComparisonCells(branchBrandTotal.monthBase, branchBrandTotal.monthActual, data.hasMonthSales !== false)}
-            {branchComparisonCells(branchBrandTotal.weekBase, branchBrandTotal.weekActual, wow.period.currentDays > 0)}
+          <tfoot><tr><th scope="row">{modelMode && branchModelQuery.trim() ? "รวมรุ่นตามผลค้นหา" : allBranches ? "รวมทุกสาขา" : "รวมสาขาที่เลือก"}</th>
+            {branchComparisonCells(branchBrandTotal.monthBase, branchBrandTotal.monthActual, monthAvailable)}
+            {branchComparisonCells(branchBrandTotal.weekBase, branchBrandTotal.weekActual, weekAvailable)}
           </tr></tfoot>
-        </table></div> : <p role="status">ไม่พบข้อมูลสาขา</p>}
+        </table></div> : <p role="status">ไม่พบข้อมูลตามตัวเลือก</p>}
       </section>}
       {workspacePage === "mom" && <section className="section shell workspace-mom">
         <h2>MoM</h2>

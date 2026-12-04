@@ -394,3 +394,5 @@ main[data-workspace-page] .filter-dock{display:flex;flex-wrap:wrap;gap:16px;padd
 @media(max-width:1150px) { .breakdown-layout { grid-template-columns:1fr; } }
 
 .branch-brand-table{min-width:940px}.branch-brand-table thead tr:first-child th{text-align:center}.branch-brand-table thead tr:nth-child(2) th{text-align:right}.branch-brand-table thead small{color:inherit}main[data-workspace-page="branch-brand"] .filter-group:has(#brand-filter),main[data-workspace-page="branch-brand"] .filter-dock .shop-filter,main[data-workspace-page="branch-brand"] .performance-filter{display:none}
+
+.branch-view-controls{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin:12px 0 18px}.branch-view-controls label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.branch-view-controls input{padding:8px 10px;border:1px solid var(--line);border-radius:8px}
