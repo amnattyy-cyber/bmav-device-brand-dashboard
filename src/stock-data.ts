@@ -19,7 +19,7 @@ export const focusModels = [
   { key: "infinix-smart20-4-128", label: "Infinix Smart 20 4/128GB", brand: "INFINIX", salesNames: ["INFINIX SMART 20 4G 4/128GB"], stockPrefixes: ["H/S,INFINIX,SMART 20,4G,4/128GB"] },
   { key: "xiaomi-redmi-a7-pro-4-64", label: "Xiaomi Redmi A7 Pro 4/64GB", brand: "XIAOMI", salesNames: ["REDMI A7 PRO 4G 4/64GB"], stockPrefixes: ["H/S,XIAOMI,REDMI A7 PRO,4G,4/64GB"] },
   { key: "samsung-a08-4-64", label: "Samsung A08 4/64GB", brand: "SAMSUNG", salesNames: ["GALAXY A08 4G 4/64GB"], stockPrefixes: ["H/S,SS,GALAXY A08,4G,4/64GB"] },
-  { key: "tecno-pop20c-4-64", label: "TECNO POP 20C 4/64GB", brand: "TECNO", salesNames: ["TECNO POP 20C 4G 4/64GB", "TECNO POP20C 4G 4/64GB"], stockPrefixes: ["H/S,TECNO,POP20C,4G,4/64", "H/S,TECNO,POP 20C,4G,4/64", "H/S,TECNO,POP20C,4G,4/64GB", "H/S,TECNO,POP 20C,4G,4/64GB"] },
+  { key: "tecno-pop20c-4-64", label: "TECNO POP 20C 4/64GB", brand: "TECNO", salesNames: ["TECNO POP 20C 4G 4/64GB", "TECNO POP20C 4G 4/64GB", "TECNO POP20 4G 4/64GB"], stockPrefixes: ["H/S,TECNO,POP20C,4G,4/64", "H/S,TECNO,POP 20C,4G,4/64", "H/S,TECNO,POP20C,4G,4/64GB", "H/S,TECNO,POP 20C,4G,4/64GB"] },
 ] as const;
 
 export type FocusStockKey = typeof focusModels[number]["key"];

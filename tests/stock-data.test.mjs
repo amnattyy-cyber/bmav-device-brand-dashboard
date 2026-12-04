@@ -59,7 +59,7 @@ test("parses Stock rows and keeps only positive Focus stock", () => {
 
 test("December mapping excludes old devices and different capacities", () => {
   assert.equal(focusSalesKey("TECNO POP20C 4G 4/64GB"), "tecno-pop20c-4-64");
-  assert.equal(focusSalesKey("TECNO POP20 4G 4/64GB"), null);
+  assert.equal(focusSalesKey("TECNO POP20 4G 4/64GB"), "tecno-pop20c-4-64");
   assert.equal(focusSalesKey("TECNO POP20C 4G 4/128GB"), null);
   assert.equal(focusStockKey("H/S,TECNO,POP20C,4G,4/64,BLACK"), "tecno-pop20c-4-64");
   assert.equal(focusStockKey("H/S,TECNO,POP20C,4G,4/128,BLACK"), null);
