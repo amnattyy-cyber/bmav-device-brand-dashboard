@@ -951,7 +951,7 @@ export default function Home() {
     <button className={`capture-view-button ${modelTableCapture === capture ? "active" : ""}`} type="button" aria-pressed={modelTableCapture === capture} onClick={() => toggleModelCapture(capture, targetId)}><span aria-hidden="true">{modelTableCapture === capture ? "×" : "▣"}</span>{modelTableCapture === capture ? "ออกจาก Capture" : "Capture Table"}</button>
   );
 
-  const workspaceItems = [["overview","ภาพรวม"],["wow","WoW"],["mom","MoM"],["product","By Product"],["focus","Focus entry Model"],["staff","Staff Ranking"]];
+  const workspaceItems = [["overview","ภาพรวม"],["wow","WoW"],["mom","MoM"],["branch-brand","สาขา × แบรนด์"],["product","By Product"],["focus","Focus entry Model"],["staff","Staff Ranking"]];
   const workspaceTitle = workspaceItems.find(([id])=>id===workspacePage)?.[1] ?? "ภาพรวม";
   const unavailable = workspacePage === "staff" || (workspacePage === "product" && productPage !== "Device");
   const report = reportMetrics(dailyValues, metric === "net" ? scopeRow.previousDailyNet ?? [] : scopeRow.previousDailyQty ?? [], metric === "net" ? scopeRow.targetNet : scopeRow.targetQty, selectedDay, daysInMonth, previousMonthDays);
@@ -981,6 +981,38 @@ export default function Home() {
   };
   const monthlyShopRows = monthlyRowsBy("code");
   const monthlyBrandRows = workspacePage === "mom" ? monthlyRowsBy("brand") : [];
+  const branchOptions = [...new Map(data.shops.map(row => [row.code, row.shop])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1]));
+  const branchCode = branchOptions.some(([code]) => selectedShops[0] === code)
+    ? selectedShops[0] : branchOptions[0]?.[0];
+  const branchBrandRows = workspacePage === "branch-brand" && branchCode ? (() => {
+    const monthRows = data.shops.filter(row => row.code === branchCode);
+    const weekRows = data.sales.filter(row => row.code === branchCode);
+    const brands = [...new Set([...data.brands, ...data.shops, ...weekRows].map(row => row.brand))];
+    return brands.map(brand => {
+      const month = combineRows(monthRows.filter(row => row.brand === brand));
+      const week = weekRows.filter(row => row.brand === brand);
+      return {
+        brand,
+        monthBase: sumTo((metric === "net" ? month.previousDailyNet : month.previousDailyQty) ?? [], report.matchedDays),
+        monthActual: sumTo(metric === "net" ? month.dailyNet : month.dailyQty, report.matchedDays),
+        weekBase: salesSnapshot(week, wow.period.baseStart, wow.period.baseEnd)[metric],
+        weekActual: salesSnapshot(week, wow.period.currentStart, wow.period.currentEnd)[metric],
+      };
+    }).sort((a, b) => b.monthActual - a.monthActual || a.brand.localeCompare(b.brand));
+  })() : [];
+  const branchBrandTotal = branchBrandRows.reduce((total, row) => ({
+    monthBase: total.monthBase + row.monthBase,
+    monthActual: total.monthActual + row.monthActual,
+    weekBase: total.weekBase + row.weekBase,
+    weekActual: total.weekActual + row.weekActual,
+  }), { monthBase: 0, monthActual: 0, weekBase: 0, weekActual: 0 });
+  const branchComparisonCells = (base: number, actual: number, available: boolean) => <>
+    <td>{available ? tableValue(base) : "—"}</td>
+    <td>{available ? tableValue(actual) : "—"}</td>
+    <td className={actual >= base ? "positive-gap" : "gap"}>{available ? signedInteger(actual - base) : "—"}</td>
+    <td><span className={`mom-value ${available ? momTone(actual, base) : "mom-neutral"}`}>{available ? momLabel(actual, base) : "—"}</span></td>
+  </>;
   const monthlyShopTotals = monthlyShopRows.reduce((total, row) => ({ current: total.current + row.current, previous: total.previous + row.previous }), { current: 0, previous: 0 });
   const changes = [...monthlyShopRows].sort((a,b)=>(b.current-b.previous)-(a.current-a.previous));
   const fmt = (v:number) => integer.format(v)+(metric==="net"?" บาท":" เครื่อง");
@@ -1018,7 +1050,7 @@ export default function Home() {
   const copyReport=async()=>{try{await navigator.clipboard.writeText(reportText);setCopyStatus("คัดลอกแล้ว");}catch{setManualCopy(true);setCopyStatus("เลือกข้อความด้านล่างเพื่อคัดลอก");}};
   return (
     <main data-workspace-page={workspacePage} data-product={productPage} className={matrixCapture ? "matrix-capture-active" : modelTableCapture ? `model-table-capture-active capture-${modelTableCapture}` : ""}>
-      <aside className="workspace-sidebar"><div className="workspace-logo">BMAV <span>Central</span></div><p>PERFORMANCE WORKSPACE</p><nav aria-label="เมนู Performance">{workspaceItems.map(([id,label])=><button key={id} className={workspacePage===id?"active":""} aria-current={workspacePage===id?"page":undefined} onClick={()=>{setWorkspacePage(id);setMatrixCapture(false);setModelTableCapture(null);setCopyStatus("");setManualCopy(false);window.scrollTo({top:0});}}>{label}</button>)}</nav><div className="workspace-sidebar-foot">ข้อมูลตามตัวกรองที่เลือก<br/>รีเฟรชทุก 5 นาที</div></aside>
+      <aside className="workspace-sidebar"><div className="workspace-logo">BMAV <span>Central</span></div><p>PERFORMANCE WORKSPACE</p><nav aria-label="เมนู Performance">{workspaceItems.map(([id,label])=><button key={id} className={workspacePage===id?"active":""} aria-current={workspacePage===id?"page":undefined} onClick={()=>{if(id==="branch-brand"){setSelectedBrand("ALL");setSelectedShops([branchCode].filter((code): code is string => Boolean(code)));}setWorkspacePage(id);setMatrixCapture(false);setModelTableCapture(null);setCopyStatus("");setManualCopy(false);window.scrollTo({top:0});}}>{label}</button>)}</nav><div className="workspace-sidebar-foot">ข้อมูลตามตัวกรองที่เลือก<br/>รีเฟรชทุก 5 นาที</div></aside>
       <header className="workspace-header shell"><div><small>BMAV CENTRAL / PERFORMANCE</small><h1>{workspaceTitle}</h1><p>{data.month} · Device Performance · {shopName}</p></div><span className={`source-badge ${sourceStatus}`}>{sourceStatus==="live"?"LIVE":sourceStatus==="loading"?"กำลังโหลด":"ข้อมูลสำรอง"}</span></header>
       {(workspacePage==="product"||workspacePage==="staff")&&<div className="workspace-product-tabs shell">{["Device","GIA","Postpay","TOL"].map(p=><button key={p} className={productPage===p?"active":""} onClick={()=>setProductPage(p)}>{p}</button>)}</div>}
       {unavailable&&<section className="workspace-empty shell"><h2>{workspacePage==="staff"?"Staff Ranking":productPage}</h2><p>ยังไม่ได้เชื่อมข้อมูล{workspacePage==="staff"?"รายพนักงาน":productPage}กับ Dashboard นี้</p><p>เมื่อมีข้อมูลจริงจะแสดงยอดขาย เป้าหมาย อันดับ และบทสรุปตามตัวกรอง โดยไม่ใช้ข้อมูลสาธิต</p></section>}
@@ -1400,6 +1432,34 @@ export default function Home() {
             ? wow.shopDrivers.map(r => ({name:r.name,current:r.current[metric],base:r.previous[metric]}))
             : shopViews.map(r => ({name:r.shop ?? String(r.code),current:r.viewActual,base:r.viewTarget}))} />
         </>}
+      </section>}
+      {workspacePage === "branch-brand" && <section className="section shell workspace-mom" aria-labelledby="branch-brand-title">
+        <div className="section-heading">
+          <div><h2 id="branch-brand-title">MoM / WoW รายสาขา แยกทุกแบรนด์</h2><p>{metricLabel} ({unit}) · NEW = มียอดจากฐาน 0</p></div>
+          <label className="filter-group">เลือกสาขา
+            <select value={branchCode ?? ""} onChange={event => setSelectedShops([event.target.value])}>
+              {branchOptions.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+            </select>
+          </label>
+        </div>
+        {branchCode ? <div className="shop-table-wrap"><table className="mom-shop-table branch-brand-table" aria-labelledby="branch-brand-title">
+          <thead>
+            <tr><th rowSpan={2} scope="col">แบรนด์</th>
+              <th colSpan={4} scope="colgroup">MoM <small>1–{report.matchedDays} {previousMonthName} เทียบ 1–{report.matchedDays} {shortMonth}</small></th>
+              <th colSpan={4} scope="colgroup">WoW <small>{shortDateRange(wow.period.baseStart, wow.period.baseEnd)} เทียบ {shortDateRange(wow.period.currentStart, wow.period.currentEnd)}</small></th>
+            </tr>
+            <tr>{["เดือนก่อน", "เดือนนี้", "ผลต่าง", "%MoM", "สัปดาห์ก่อน", "สัปดาห์นี้", "ผลต่าง", "%WoW"].map((label, index) => <th scope="col" key={index}>{label}</th>)}</tr>
+          </thead>
+          <tbody>{branchBrandRows.map(row => <tr key={row.brand}>
+            <th scope="row">{row.brand}</th>
+            {branchComparisonCells(row.monthBase, row.monthActual, data.hasMonthSales !== false)}
+            {branchComparisonCells(row.weekBase, row.weekActual, wow.period.currentDays > 0)}
+          </tr>)}</tbody>
+          <tfoot><tr><th scope="row">รวมสาขา</th>
+            {branchComparisonCells(branchBrandTotal.monthBase, branchBrandTotal.monthActual, data.hasMonthSales !== false)}
+            {branchComparisonCells(branchBrandTotal.weekBase, branchBrandTotal.weekActual, wow.period.currentDays > 0)}
+          </tr></tfoot>
+        </table></div> : <p role="status">ไม่พบข้อมูลสาขา</p>}
       </section>}
       {workspacePage === "mom" && <section className="section shell workspace-mom">
         <h2>MoM</h2>
