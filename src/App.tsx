@@ -981,13 +981,14 @@ export default function Home() {
   };
   const monthlyShopRows = monthlyRowsBy("code");
   const monthlyBrandRows = workspacePage === "mom" ? monthlyRowsBy("brand") : [];
-  const branchOptions = [...new Map(data.shops.map(row => [row.code, row.shop])).entries()]
+  const branchOptions = [...new Map([...data.sales, ...data.shops].map(row => [row.code, row.shop])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1]));
-  const branchCode = branchOptions.some(([code]) => selectedShops[0] === code)
-    ? selectedShops[0] : branchOptions[0]?.[0];
-  const branchBrandRows = workspacePage === "branch-brand" && branchCode ? (() => {
-    const monthRows = data.shops.filter(row => row.code === branchCode);
-    const weekRows = data.sales.filter(row => row.code === branchCode);
+  const branchSelection = new Set(selectedShops);
+  const allBranches = selectedShops.length === 0 || branchOptions.every(([code]) => branchSelection.has(code));
+  const isBranchSelected = (code: string) => selectedShops.length === 0 || branchSelection.has(code);
+  const branchBrandRows = workspacePage === "branch-brand" && branchOptions.length ? (() => {
+    const monthRows = data.shops.filter(row => isBranchSelected(row.code));
+    const weekRows = data.sales.filter(row => isBranchSelected(row.code));
     const brands = [...new Set([...data.brands, ...data.shops, ...weekRows].map(row => row.brand))];
     return brands.map(brand => {
       const month = combineRows(monthRows.filter(row => row.brand === brand));
@@ -1050,7 +1051,7 @@ export default function Home() {
   const copyReport=async()=>{try{await navigator.clipboard.writeText(reportText);setCopyStatus("คัดลอกแล้ว");}catch{setManualCopy(true);setCopyStatus("เลือกข้อความด้านล่างเพื่อคัดลอก");}};
   return (
     <main data-workspace-page={workspacePage} data-product={productPage} className={matrixCapture ? "matrix-capture-active" : modelTableCapture ? `model-table-capture-active capture-${modelTableCapture}` : ""}>
-      <aside className="workspace-sidebar"><div className="workspace-logo">BMAV <span>Central</span></div><p>PERFORMANCE WORKSPACE</p><nav aria-label="เมนู Performance">{workspaceItems.map(([id,label])=><button key={id} className={workspacePage===id?"active":""} aria-current={workspacePage===id?"page":undefined} onClick={()=>{if(id==="branch-brand"){setSelectedBrand("ALL");setSelectedShops([branchCode].filter((code): code is string => Boolean(code)));}setWorkspacePage(id);setMatrixCapture(false);setModelTableCapture(null);setCopyStatus("");setManualCopy(false);window.scrollTo({top:0});}}>{label}</button>)}</nav><div className="workspace-sidebar-foot">ข้อมูลตามตัวกรองที่เลือก<br/>รีเฟรชทุก 5 นาที</div></aside>
+      <aside className="workspace-sidebar"><div className="workspace-logo">BMAV <span>Central</span></div><p>PERFORMANCE WORKSPACE</p><nav aria-label="เมนู Performance">{workspaceItems.map(([id,label])=><button key={id} className={workspacePage===id?"active":""} aria-current={workspacePage===id?"page":undefined} onClick={()=>{if(id==="branch-brand")setSelectedBrand("ALL");setWorkspacePage(id);setMatrixCapture(false);setModelTableCapture(null);setCopyStatus("");setManualCopy(false);window.scrollTo({top:0});}}>{label}</button>)}</nav><div className="workspace-sidebar-foot">ข้อมูลตามตัวกรองที่เลือก<br/>รีเฟรชทุก 5 นาที</div></aside>
       <header className="workspace-header shell"><div><small>BMAV CENTRAL / PERFORMANCE</small><h1>{workspaceTitle}</h1><p>{data.month} · Device Performance · {shopName}</p></div><span className={`source-badge ${sourceStatus}`}>{sourceStatus==="live"?"LIVE":sourceStatus==="loading"?"กำลังโหลด":"ข้อมูลสำรอง"}</span></header>
       {(workspacePage==="product"||workspacePage==="staff")&&<div className="workspace-product-tabs shell">{["Device","GIA","Postpay","TOL"].map(p=><button key={p} className={productPage===p?"active":""} onClick={()=>setProductPage(p)}>{p}</button>)}</div>}
       {unavailable&&<section className="workspace-empty shell"><h2>{workspacePage==="staff"?"Staff Ranking":productPage}</h2><p>ยังไม่ได้เชื่อมข้อมูล{workspacePage==="staff"?"รายพนักงาน":productPage}กับ Dashboard นี้</p><p>เมื่อมีข้อมูลจริงจะแสดงยอดขาย เป้าหมาย อันดับ และบทสรุปตามตัวกรอง โดยไม่ใช้ข้อมูลสาธิต</p></section>}
@@ -1436,13 +1437,20 @@ export default function Home() {
       {workspacePage === "branch-brand" && <section className="section shell workspace-mom" aria-labelledby="branch-brand-title">
         <div className="section-heading">
           <div><h2 id="branch-brand-title">MoM / WoW รายสาขา แยกทุกแบรนด์</h2><p>{metricLabel} ({unit}) · NEW = มียอดจากฐาน 0</p></div>
-          <label className="filter-group">เลือกสาขา
-            <select value={branchCode ?? ""} onChange={event => setSelectedShops([event.target.value])}>
-              {branchOptions.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-            </select>
-          </label>
+          <div className="filter-group shop-filter branch-brand-filter">
+            <span className="filter-label">สาขา</span>
+            <details className="shop-multiselect">
+              <summary><span>{allBranches ? "ทุกสาขา" : `${selectedShops.length} สาขาที่เลือก`}</span><b aria-hidden="true">⌄</b></summary>
+              <div className="shop-menu">
+                <label className="shop-option all-shops"><input type="checkbox" checked={allBranches} onChange={() => setSelectedShops([])} /><span>ทุกสาขา (All)</span></label>
+                <div className="shop-option-list">{branchOptions.map(([code, name]) => <label className="shop-option" key={code}>
+                  <input type="checkbox" checked={branchSelection.has(code)} onChange={() => toggleShop(code)} /><span>{name}</span>
+                </label>)}</div>
+              </div>
+            </details>
+          </div>
         </div>
-        {branchCode ? <div className="shop-table-wrap"><table className="mom-shop-table branch-brand-table" aria-labelledby="branch-brand-title">
+        {branchOptions.length ? <div className="shop-table-wrap"><table className="mom-shop-table branch-brand-table" aria-labelledby="branch-brand-title">
           <thead>
             <tr><th rowSpan={2} scope="col">แบรนด์</th>
               <th colSpan={4} scope="colgroup">MoM <small>1–{report.matchedDays} {previousMonthName} เทียบ 1–{report.matchedDays} {shortMonth}</small></th>
@@ -1455,7 +1463,7 @@ export default function Home() {
             {branchComparisonCells(row.monthBase, row.monthActual, data.hasMonthSales !== false)}
             {branchComparisonCells(row.weekBase, row.weekActual, wow.period.currentDays > 0)}
           </tr>)}</tbody>
-          <tfoot><tr><th scope="row">รวมสาขา</th>
+          <tfoot><tr><th scope="row">{allBranches ? "รวมทุกสาขา" : "รวมสาขาที่เลือก"}</th>
             {branchComparisonCells(branchBrandTotal.monthBase, branchBrandTotal.monthActual, data.hasMonthSales !== false)}
             {branchComparisonCells(branchBrandTotal.weekBase, branchBrandTotal.weekActual, wow.period.currentDays > 0)}
           </tr></tfoot>
