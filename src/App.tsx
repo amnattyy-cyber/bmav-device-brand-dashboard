@@ -955,18 +955,32 @@ export default function Home() {
   const workspaceTitle = workspaceItems.find(([id])=>id===workspacePage)?.[1] ?? "ภาพรวม";
   const unavailable = workspacePage === "staff" || (workspacePage === "product" && productPage !== "Device");
   const report = reportMetrics(dailyValues, metric === "net" ? scopeRow.previousDailyNet ?? [] : scopeRow.previousDailyQty ?? [], metric === "net" ? scopeRow.targetNet : scopeRow.targetQty, selectedDay, daysInMonth, previousMonthDays);
-  // Include previous-month-only branches so the MoM table reconciles with its scope.
-  const monthlyShopRows = [...new Set(data.shops.map(row => row.code))]
-    .filter(code => selectedShops.length === 0 || selectedShops.includes(code))
-    .map(code => {
-      const rows = data.shops.filter(row => row.code === code && (selectedBrand === "ALL" || row.brand === selectedBrand));
+  // Keep rows with sales in either period so both tables reconcile.
+  const monthlyScope = data.shops.filter(row =>
+    (selectedBrand === "ALL" || row.brand === selectedBrand) &&
+    (selectedShops.length === 0 || selectedShops.includes(row.code)));
+  const monthlyRowsBy = (dimension: "code" | "brand") => {
+    const groups = new Map<string, DataRow[]>();
+    for (const row of monthlyScope) {
+      const key = row[dimension];
+      const group = groups.get(key);
+      if (group) group.push(row);
+      else groups.set(key, [row]);
+    }
+    return [...groups].map(([key, rows]) => {
       const combined = combineRows(rows);
-      const row = selectedBrand === "ALL" ? withDeviceTarget(combined, [code]) : combined;
-      return { code, name: rows[0]?.shop ?? code,
+      const row = dimension === "code" && selectedBrand === "ALL" ? withDeviceTarget(combined, [key]) : combined;
+      return {
+        code: key,
+        name: dimension === "code" ? rows[0].shop ?? key : key,
         current: sumTo(metric === "net" ? row.dailyNet : row.dailyQty, report.matchedDays),
         previous: sumTo(metric === "net" ? row.previousDailyNet ?? [] : row.previousDailyQty ?? [], report.matchedDays),
-        target: metric === "net" ? row.targetNet : row.targetQty };
+        target: metric === "net" ? row.targetNet : row.targetQty,
+      };
     }).filter(row => row.target > 0 || row.current !== 0 || row.previous !== 0);
+  };
+  const monthlyShopRows = monthlyRowsBy("code");
+  const monthlyBrandRows = workspacePage === "mom" ? monthlyRowsBy("brand") : [];
   const monthlyShopTotals = monthlyShopRows.reduce((total, row) => ({ current: total.current + row.current, previous: total.previous + row.previous }), { current: 0, previous: 0 });
   const changes = [...monthlyShopRows].sort((a,b)=>(b.current-b.previous)-(a.current-a.previous));
   const fmt = (v:number) => integer.format(v)+(metric==="net"?" บาท":" เครื่อง");
@@ -1388,19 +1402,28 @@ export default function Home() {
         </>}
       </section>}
       {workspacePage === "mom" && <section className="section shell workspace-mom">
-        <h2>MoM รายสาขา</h2>
+        <h2>MoM</h2>
         <p>เทียบวันที่ 1–{report.matchedDays} {previousMonthName} กับ 1–{report.matchedDays} {shortMonth} {yearNumber} · {metricLabel} ({unit}) · {selectedBrand} · {shopName}</p>
-        {data.hasMonthSales === false ? <p role="status">ยังไม่มีข้อมูลขายเดือนที่เลือก จึงยังเปรียบเทียบ MoM ไม่ได้</p> : <div className="shop-table-wrap"><table className="mom-shop-table">
-          <colgroup><col className="mom-shop-column" /><col /><col /><col /><col /></colgroup>
-          <thead><tr><th scope="col">สาขา</th><th scope="col">{previousMonthName}<small>วันที่ 1–{report.matchedDays}</small></th><th scope="col">{shortMonth}<small>วันที่ 1–{report.matchedDays}</small></th><th scope="col">ผลต่าง ({unit})</th><th scope="col">MoM</th></tr></thead>
-          <tbody>{[...monthlyShopRows].sort((a,b) => b.current-a.current).map(row => <tr key={row.code}>
-            <th scope="row">{row.name}<small>{row.code}</small></th>
-            <td>{tableValue(row.previous)}</td><td><b>{tableValue(row.current)}</b></td>
-            <td className={row.current >= row.previous ? "positive-gap" : "gap"}>{signedInteger(row.current-row.previous)}</td>
-            <td><span className={`mom-value ${momTone(row.current,row.previous)}`}>{momLabel(row.current,row.previous)}</span></td>
-          </tr>)}</tbody>
-          <tfoot><tr><th scope="row">รวมทุกสาขาที่แสดง</th><td>{tableValue(monthlyShopTotals.previous)}</td><td>{tableValue(monthlyShopTotals.current)}</td><td>{signedInteger(monthlyShopTotals.current-monthlyShopTotals.previous)}</td><td>{momLabel(monthlyShopTotals.current,monthlyShopTotals.previous)}</td></tr></tfoot>
-        </table></div>}
+        {data.hasMonthSales === false ? <p role="status">ยังไม่มีข้อมูลขายเดือนที่เลือก จึงยังเปรียบเทียบ MoM ไม่ได้</p> : [
+          { id: "brand", title: "MoM รายแบรนด์", dimension: "แบรนด์", rows: monthlyBrandRows },
+          { id: "shop", title: "MoM รายสาขา", dimension: "สาขา", rows: monthlyShopRows },
+        ].map(({ id, title, dimension, rows }) => {
+          const total = rows.reduce((sum, row) => ({ current: sum.current + row.current, previous: sum.previous + row.previous }), { current: 0, previous: 0 });
+          return <section key={id} aria-labelledby={`mom-${id}-title`}>
+            <h3 id={`mom-${id}-title`}>{title}</h3>
+            <div className="shop-table-wrap"><table className="mom-shop-table" aria-labelledby={`mom-${id}-title`}>
+              <colgroup><col className="mom-shop-column" /><col /><col /><col /><col /></colgroup>
+              <thead><tr><th scope="col">{dimension}</th><th scope="col">{previousMonthName}<small>วันที่ 1–{report.matchedDays}</small></th><th scope="col">{shortMonth}<small>วันที่ 1–{report.matchedDays}</small></th><th scope="col">ผลต่าง ({unit})</th><th scope="col">MoM</th></tr></thead>
+              <tbody>{[...rows].sort((a,b) => b.current-a.current).map(row => <tr key={row.code}>
+                <th scope="row">{row.name}{id === "shop" && <small>{row.code}</small>}</th>
+                <td>{tableValue(row.previous)}</td><td><b>{tableValue(row.current)}</b></td>
+                <td className={row.current >= row.previous ? "positive-gap" : "gap"}>{signedInteger(row.current-row.previous)}</td>
+                <td><span className={`mom-value ${momTone(row.current,row.previous)}`}>{momLabel(row.current,row.previous)}</span></td>
+              </tr>)}</tbody>
+              <tfoot><tr><th scope="row">รวมทุก{dimension}ที่แสดง</th><td>{tableValue(total.previous)}</td><td>{tableValue(total.current)}</td><td>{signedInteger(total.current-total.previous)}</td><td>{momLabel(total.current,total.previous)}</td></tr></tfoot>
+            </table></div>
+          </section>;
+        })}
       </section>}
       <section className="workspace-report section shell" aria-labelledby="workspace-report-title"><div className="section-heading"><div><span className="section-number">EXECUTIVE REPORT</span><h2 id="workspace-report-title">บทสรุปผู้บริหาร · {workspaceTitle}</h2><p>ปรับตามเดือน วันที่ สาขา และหน่วยที่เลือก · MTD ใช้ยอดจริง ไม่ใช้ Forecast แทน Actual</p></div><button className="capture-view-button" onClick={copyReport}>คัดลอกสรุป</button></div><div className="workspace-report-lines">{reportLines.map((line,i)=><p key={i}>{line}</p>)}</div><span role="status">{copyStatus}</span>{manualCopy&&<textarea aria-label="ข้อความสรุปสำหรับคัดลอก" readOnly value={reportText} onFocus={e=>e.target.select()}/>}</section>
       <footer className="shell"><div><strong>BMAV</strong><span>Device by Brand Dashboard</span></div><p><span className={`source-badge ${sourceStatus}`}>{sourceStatus === "live" ? "LIVE · Google Sheet" : sourceStatus === "loading" ? "กำลังอัปเดต" : "ข้อมูลสำรอง"}</span> {data.hasMonthSales === false ? `ยังไม่มีข้อมูลขาย ${data.month}` : `Last updated ${thaiDate(latestDay)}`}{lastSync ? ` · Sync ${lastSync.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}` : ""}</p></footer>
