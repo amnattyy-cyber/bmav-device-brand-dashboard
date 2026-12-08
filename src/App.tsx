@@ -1475,20 +1475,8 @@ export default function Home() {
       {workspacePage === "branch-brand" && <section className="section shell workspace-mom" aria-labelledby="branch-brand-title">
         <div className="section-heading">
           <div><h2 id="branch-brand-title">MoM / WoW รายสาขา</h2><p>{metricLabel} ({unit}) · NEW = มียอดจากฐาน 0</p></div>
-          <div className="filter-group shop-filter branch-brand-filter">
-            <span className="filter-label">สาขา</span>
-            <details className="shop-multiselect">
-              <summary><span>{allBranches ? "ทุกสาขา" : `${selectedShops.length} สาขาที่เลือก`}</span><b aria-hidden="true">⌄</b></summary>
-              <div className="shop-menu">
-                <label className="shop-option all-shops"><input type="checkbox" checked={allBranches} onChange={() => setSelectedShops([])} /><span>ทุกสาขา (All)</span></label>
-                <div className="shop-option-list">{branchOptions.map(([code, name]) => <label className="shop-option" key={code}>
-                  <input type="checkbox" checked={branchSelection.has(code)} onChange={() => toggleShop(code)} /><span>{name}</span>
-                </label>)}</div>
-              </div>
-            </details>
-          </div>
         </div>
-        <ShopBrandMonitor data={data} brand={selectedBrand} shops={selectedShops} cutoff={formatDate(selectedDay)} live={sourceStatus === "live"} />
+        <ShopBrandMonitor data={data} brand={selectedBrand} shops={selectedShops} cutoff={formatDate(selectedDay)} live={sourceStatus === "live"} onBrand={chooseBrand} onShops={setSelectedShops} />
         <p>กดชื่อแบรนด์ในตารางเพื่อดู MoM / WoW แยกรุ่นย่อย</p>
         {branchOptions.length && branchBrandRows.length ? <div className="shop-table-wrap"><table className="mom-shop-table branch-brand-table" aria-labelledby="branch-brand-title">
           <thead>

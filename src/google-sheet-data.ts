@@ -205,7 +205,7 @@ async function fetchSheetPage(sheetName: string, tableQuery?: string): Promise<s
 
 async function fetchStockSheet(): Promise<string[][]> {
   const callbackName = `bmavStock_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-  const tableQuery = "select A,C,D,G,H,I,J,M,P where J = 'BMA V - Central' and D starts with 'H/S,'";
+  const tableQuery = "select A,C,D,G,H,I,J,M,N,P where J = 'BMA V - Central' and D starts with 'H/S,'";
   const query = new URLSearchParams({
     sheet: STOCK_SHEET_NAME,
     tq: tableQuery,

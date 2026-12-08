@@ -5,6 +5,7 @@ export type StockRow = {
   productName: string;
   brand: string;
   model: string;
+  submodel?: string;
   balance: number;
   amount: number;
 };
@@ -66,7 +67,10 @@ export function parseStockTable(table: string[][], focusOnly = true): StockRow[]
   const missing = Object.entries(columns).filter(([, index]) => index < 0).map(([name]) => name);
   if (missing.length) throw new Error(`Missing Data Stock column: ${missing.join(", ")}`);
 
+  const submodel = findHeader(headers, ["CUSTOM_SUBMODEL"]);
+
   return table.slice(1).map((row) => ({
+    ...(submodel >= 0 ? { submodel: String(row[submodel] ?? "").trim() } : {}),
     code: String(row[columns.code] ?? "").trim(),
     shop: String(row[columns.shop] ?? "").trim(),
     productCode: String(row[columns.productCode] ?? "").trim(),
