@@ -99,6 +99,6 @@ export default function ShopBrandMonitor({data,brand,shops,cutoff,live,onBrand,o
  <tr><th>+/− WK {isoWeek(monday)} เทียบ WK {isoWeek(addDays(monday,-7))}</th>{Array.from({length:7},(_,i)=>diff(daily(monday,i),addDays(monday,i)>cutoff?null:daily(addDays(monday,-7),i),i))}{diff(current,base)}</tr></tbody></table></div>
  <p><b>WoW {rate(current,base)}</b> · {fmt(base)} → {fmt(current)}<small>{thai(addDays(monday,-7))}–{thai(addDays(cutoff,-7))} เทียบ {thai(monday)}–{thai(cutoff)}</small></p><p><b>MoM {rate(mc,mb)}</b> · {fmt(mb)} → {fmt(mc)}<small>{thai(`${prevPrefix}-01`)}–{thai(prevEnd)} เทียบ {thai(`${prefix}-01`)}–{thai(monthEnd)}</small></p>
  <p className="monitor-insight">{current==null||base==null?'ข้อมูลยังไม่ครบช่วงเทียบ WoW':`สัปดาห์นี้${current>=base?'เพิ่มขึ้น':'ลดลง'} ${fmt(Math.abs(current-base))} เครื่อง · ${current<base?'ติดตามรุ่นที่ยอดลดและตรวจ Stock รายรุ่นก่อนเติมของ':'ตรวจความพร้อม Stock ของรุ่นที่ขายเพิ่ม'}`}</p>
- <small>QTY (เครื่อง) · TG = เป้าเดือน ÷ {monthDays} × {days} วัน · Stock เป็นยอดล่าสุดที่โหลด{brand!=='ALL'&&!cutoff.startsWith(modelTargets.month)?' · เดือนนี้ไม่มีเป้ารายรุ่น':''}</small></article>}
+ <small>QTY (เครื่อง) · TG = เป้าเดือน ÷ {monthDays} × {days} วัน · Stock จาก B5 Stock Command Center ไม่รวมเครื่อง Demo{data.stockUpdatedAt?` · อัปเดต ${new Date(data.stockUpdatedAt).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})}`:''}{brand!=='ALL'&&!cutoff.startsWith(modelTargets.month)?' · เดือนนี้ไม่มีเป้ารายรุ่น':''}</small></article>}
  </section>;
 }

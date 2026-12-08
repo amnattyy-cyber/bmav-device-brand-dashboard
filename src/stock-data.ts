@@ -36,6 +36,9 @@ function numeric(value: string | undefined) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+// Handsets are named "H/S,…"; iPads are named "IPAD,…".
+const isDevice = (productName: string) => /^(H\/S|IPAD),/i.test(productName);
+
 function normalizedName(value: string) {
   return value.trim().toUpperCase().replace(/\s*,\s*/g, ",").replace(/\s+/g, " ");
 }
@@ -79,7 +82,7 @@ export function parseStockTable(table: string[][], focusOnly = true): StockRow[]
     model: String(row[columns.model] ?? "").trim(),
     balance: numeric(row[columns.balance]),
     amount: numeric(row[columns.amount]),
-  })).filter((row) => row.code && row.shop && row.model && (focusOnly ? focusStockKey(row.productName) && row.balance > 0 : row.productName.toUpperCase().startsWith("H/S,")));
+  })).filter((row) => row.code && row.shop && row.model && (focusOnly ? focusStockKey(row.productName) && row.balance > 0 : isDevice(row.productName)));
 }
 
 // Keep each brand together and share the sales order with the stock monitor.
@@ -96,4 +99,26 @@ export function sortFocusBySales<T extends { brand: string; total: { qty: number
     }
     return b.total[metric] - a.total[metric];
   });
+}
+
+export type StockFeed = {
+  updatedAt?: string;
+  fields: string[];
+  dicts: Record<string, string[]>;
+  rows: number[][];
+};
+
+// Feed of the B5 Stock Command Center: dictionary-coded fields, then balance and amount.
+// Only sellable BMA V devices are kept, so demo units are left out.
+export function stockFeedToTable(feed: StockFeed, area = "BMA V - Central"): string[][] {
+  const names = ["SHOP_CODE", "SHOP", "PRODUCT_CODE", "PRODUCT_NAME", "BRAND", "CUSTOM_MODEL", "CUSTOM_SUBMODEL"];
+  const index = Object.fromEntries(feed.fields.map((field, position) => [field, position]));
+  const missing = [...names, "AREA", "PRODUCT_GROUP_GP"].filter((name) => index[name] === undefined || !feed.dicts[name]);
+  if (missing.length) throw new Error(`Missing stock feed field: ${missing.join(", ")}`);
+  const value = (row: number[], name: string) => feed.dicts[name][row[index[name]]] ?? "";
+  const balance = feed.fields.length;
+  const rows = feed.rows
+    .filter((row) => value(row, "AREA") === area && isDevice(value(row, "PRODUCT_NAME")) && !value(row, "PRODUCT_GROUP_GP").startsWith("DEMO"))
+    .map((row) => [...names.map((name) => value(row, name)), String(row[balance]), String(row[balance + 1])]);
+  return [[...names, "BALANCE", "AMOUNT"], ...rows];
 }

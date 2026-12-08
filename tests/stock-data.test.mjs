@@ -83,3 +83,18 @@ test("focus order pins Samsung, groups brands by sales, and responds to the metr
   assert.deepEqual(sortFocusBySales(rows,"net").map(r=>r.id),[6,3,1,4,2,5,7]);
   assert.deepEqual(rows.map(r=>r.id),[1,2,3,4,5,6,7]);
 });
+
+test("stock feed keeps sellable BMA V handsets only", async () => {
+  const ts = (await import("typescript")).default;
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/stock-data.ts", import.meta.url), "utf8");
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const { stockFeedToTable, parseStockTable } = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
+  const fields = ["AREA","SHOP","SHOP_CODE","PRODUCT_CODE","PRODUCT_NAME","BRAND","CUSTOM_MODEL","CUSTOM_SUBMODEL","PRODUCT_GROUP_GP"];
+  const dicts = Object.fromEntries(fields.map((f) => [f, ["x"]]));
+  dicts.AREA = ["BMA V - Central", "UPC"]; dicts.PRODUCT_NAME = ["H/S,IPH 15,128GB", "ACC,CABLE"]; dicts.PRODUCT_GROUP_GP = ["APPLE (IPHONE)", "DEMO (APPLE)"];
+  const row = (area, name, group, qty) => [area,0,0,0,name,0,0,0,group,qty,100,0,0,0];
+  const rows = parseStockTable(stockFeedToTable({ fields, dicts, rows: [row(0,0,0,3), row(1,0,0,9), row(0,1,0,9), row(0,0,1,9)] }), false);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].balance, 3);
+});

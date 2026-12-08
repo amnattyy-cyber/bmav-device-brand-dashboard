@@ -5,7 +5,7 @@ import octoberTargets from "./october-targets.json";
 import novemberTargets from "./november-targets.json";
 import decemberTargets from "./december-targets.json";
 import { parseCsv, parseModelSalesTable, type ModelSale } from "./model-sales";
-import { parseStockTable, type StockRow } from "./stock-data";
+import { parseStockTable, stockFeedToTable, type StockFeed, type StockRow } from "./stock-data";
 
 export type DataRow = {
   brand?: string;
@@ -42,6 +42,7 @@ export type DashboardData = {
   modelSales: ModelSale[];
   stock: StockRow[];
   allStock?: StockRow[];
+  stockUpdatedAt?: string;
   deviceTargets?: Array<{ code: string; shop: string; targetQty: number; targetNet: number }>;
   targetSource?: string;
   hasMonthSales?: boolean;
@@ -78,8 +79,7 @@ const fallbackBase = fallbackJson as Omit<DashboardData, "sales" | "modelSales" 
 export const fallbackData: DashboardData = { ...fallbackBase, sales: fallbackSales(fallbackBase), modelSales: [], stock: [] };
 
 const GOOGLE_SHEET_ID = "1qsVJk2DbXW8EInVK7gFIOtCB9-5GdVp5vJhU4hPK29k";
-const STOCK_SHEET_ID = "1appOkfuCPuReEM63lS5RT3gWt2dD4HB-FGl2_h5Vhrw";
-const STOCK_SHEET_NAME = "Data Stock";
+const STOCK_FEED_URL = "https://raw.githubusercontent.com/amnattyy-cyber/b5-stock-dashboard/main/data/stock.json";
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const SHEET_GIDS: Record<string, string> = {
   Daily_Sales: "892853742",
@@ -203,46 +203,11 @@ async function fetchSheetPage(sheetName: string, tableQuery?: string): Promise<s
   });
 }
 
-async function fetchStockSheet(): Promise<string[][]> {
-  const callbackName = `bmavStock_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-  const tableQuery = "select A,C,D,G,H,I,J,M,N,P where J = 'BMA V - Central' and D starts with 'H/S,'";
-  const query = new URLSearchParams({
-    sheet: STOCK_SHEET_NAME,
-    tq: tableQuery,
-    tqx: `out:json;responseHandler:${callbackName}`,
-    _: String(Date.now()),
-  });
-  const callbackHost = window as unknown as Record<string, ((response: GvizResponse) => void) | undefined>;
-
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    const cleanup = () => {
-      window.clearTimeout(timeout);
-      delete callbackHost[callbackName];
-      script.remove();
-    };
-    const timeout = window.setTimeout(() => {
-      cleanup();
-      reject(new Error("Google Sheet Data Stock timed out"));
-    }, 20_000);
-
-    callbackHost[callbackName] = (response) => {
-      try {
-        resolve(gvizToRows(response));
-      } catch (error) {
-        reject(error);
-      } finally {
-        cleanup();
-      }
-    };
-    script.onerror = () => {
-      cleanup();
-      reject(new Error("Google Sheet Data Stock could not be loaded"));
-    };
-    script.src = `https://docs.google.com/spreadsheets/d/${STOCK_SHEET_ID}/gviz/tq?${query}`;
-    script.async = true;
-    document.head.appendChild(script);
-  });
+async function fetchStockFeed(): Promise<{ table: string[][]; updatedAt?: string }> {
+  const response = await fetch(`${STOCK_FEED_URL}?v=${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(60_000) });
+  if (!response.ok) throw new Error(`Stock feed request failed: ${response.status}`);
+  const feed = await response.json() as StockFeed;
+  return { table: stockFeedToTable(feed), updatedAt: feed.updatedAt };
 }
 
 function previousMonthPrefix(monthPrefix: string) {
@@ -363,16 +328,16 @@ async function fetchSheet(sheetName: string): Promise<string[][]> {
 }
 
 export async function loadGoogleSheetData(): Promise<DashboardData> {
-  const [salesTable, targetTable, modelTable, stockTable] = await Promise.all([
+  const [salesTable, targetTable, modelTable, stockFeed] = await Promise.all([
     fetchSheet("Daily_Sales"),
     fetchSheet("Target_Brand"),
     fetchSheet("Daily_Sales_Model").catch((error) => {
       console.warn("Daily_Sales_Model could not be loaded; Brand Monitor will remain available.", error);
       return [] as string[][];
     }),
-    fetchStockSheet().catch((error) => {
-      console.warn("Data Stock could not be loaded; sales performance will remain available.", error);
-      return [] as string[][];
+    fetchStockFeed().catch((error) => {
+      console.warn("Stock feed could not be loaded; sales performance will remain available.", error);
+      return { table: [] as string[][], updatedAt: undefined };
     }),
   ]);
   if (salesTable.length < 2 || targetTable.length < 2) throw new Error("Google Sheet has no data rows");
@@ -404,6 +369,7 @@ export async function loadGoogleSheetData(): Promise<DashboardData> {
     net: numeric(row[salesColumns.net]),
   })).filter((row) => row.date && row.code && row.brand);
   const modelSales = modelTable.length > 1 ? parseModelSalesTable(modelTable) : [];
+  const stockTable = stockFeed.table;
   const stock = stockTable.length > 1 ? parseStockTable(stockTable) : [];
   if (!salesRows.length) throw new Error("Google Sheet has no valid Daily_Sales rows");
 
@@ -485,6 +451,7 @@ export async function loadGoogleSheetData(): Promise<DashboardData> {
     modelSales,
     stock,
     allStock: stockTable.length > 1 ? parseStockTable(stockTable, false) : [],
+    stockUpdatedAt: stockFeed.updatedAt,
     comparison: fallbackData.comparison,
   };
 }
