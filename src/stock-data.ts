@@ -50,7 +50,7 @@ export function focusStockKey(productName: string): FocusStockKey | null {
   return focusModels.find((definition) => definition.stockPrefixes.some((prefix) => normalized === prefix || normalized.startsWith(`${prefix},`)))?.key ?? null;
 }
 
-export function parseStockTable(table: string[][]): StockRow[] {
+export function parseStockTable(table: string[][], focusOnly = true): StockRow[] {
   if (table.length < 2) return [];
   const headers = table[0];
   const columns = {
@@ -75,7 +75,7 @@ export function parseStockTable(table: string[][]): StockRow[] {
     model: String(row[columns.model] ?? "").trim(),
     balance: numeric(row[columns.balance]),
     amount: numeric(row[columns.amount]),
-  })).filter((row) => row.code && row.shop && row.model && focusStockKey(row.productName) && row.balance > 0);
+  })).filter((row) => row.code && row.shop && row.model && (focusOnly ? focusStockKey(row.productName) && row.balance > 0 : row.productName.toUpperCase().startsWith("H/S,")));
 }
 
 // Keep each brand together and share the sales order with the stock monitor.

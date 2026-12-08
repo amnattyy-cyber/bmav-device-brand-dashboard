@@ -1,3 +1,4 @@
+import ShopBrandMonitor from "./ShopBrandMonitor";
 "use client";
 
 import { PerformanceBreakdown } from "./PerformanceBreakdown";
@@ -1487,6 +1488,7 @@ export default function Home() {
             </details>
           </div>
         </div>
+        <ShopBrandMonitor data={data} brand={selectedBrand} shops={selectedShops} cutoff={formatDate(selectedDay)} live={sourceStatus === "live"} />
         <p>กดชื่อแบรนด์ในตารางเพื่อดู MoM / WoW แยกรุ่นย่อย</p>
         {branchOptions.length && branchBrandRows.length ? <div className="shop-table-wrap"><table className="mom-shop-table branch-brand-table" aria-labelledby="branch-brand-title">
           <thead>

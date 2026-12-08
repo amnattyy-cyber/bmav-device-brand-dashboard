@@ -5,7 +5,7 @@ import octoberTargets from "./october-targets.json";
 import novemberTargets from "./november-targets.json";
 import decemberTargets from "./december-targets.json";
 import { parseCsv, parseModelSalesTable, type ModelSale } from "./model-sales";
-import { focusModels, parseStockTable, type StockRow } from "./stock-data";
+import { parseStockTable, type StockRow } from "./stock-data";
 
 export type DataRow = {
   brand?: string;
@@ -41,6 +41,7 @@ export type DashboardData = {
   sales: DailySale[];
   modelSales: ModelSale[];
   stock: StockRow[];
+  allStock?: StockRow[];
   deviceTargets?: Array<{ code: string; shop: string; targetQty: number; targetNet: number }>;
   targetSource?: string;
   hasMonthSales?: boolean;
@@ -204,11 +205,7 @@ async function fetchSheetPage(sheetName: string, tableQuery?: string): Promise<s
 
 async function fetchStockSheet(): Promise<string[][]> {
   const callbackName = `bmavStock_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-  const focusProducts = focusModels
-    .flatMap((definition) => definition.stockPrefixes)
-    .map((prefix) => `D starts with '${prefix}'`)
-    .join(" or ");
-  const tableQuery = `select A,C,D,G,H,I,J,M,P where J = 'BMA V - Central' and G > 0 and (${focusProducts})`;
+  const tableQuery = "select A,C,D,G,H,I,J,M,P where J = 'BMA V - Central' and D starts with 'H/S,'";
   const query = new URLSearchParams({
     sheet: STOCK_SHEET_NAME,
     tq: tableQuery,
@@ -487,6 +484,7 @@ export async function loadGoogleSheetData(): Promise<DashboardData> {
     sales: salesRows,
     modelSales,
     stock,
+    allStock: stockTable.length > 1 ? parseStockTable(stockTable, false) : [],
     comparison: fallbackData.comparison,
   };
 }
