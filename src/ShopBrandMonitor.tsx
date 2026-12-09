@@ -118,14 +118,14 @@ export default function ShopBrandMonitor({data,brand,shops,cutoff,live,onBrand,o
   }
   const hot=[...tm.values()].sort((x,y)=>y.tgt-x.tgt).slice(0,8).map(t=>{const td=t.tgt*dom/monthDays;const need=left>0?Math.max(0,t.tgt-t.mtd)/left:null;const days=need&&need>0&&stockKnown?t.stock/need:null;const flag=!stockKnown||need==null||need<=0?'':t.stock<=0?'🚨 ของหมด':days!=null&&days<7?`⚠️ พอขาย ~${Math.max(1,Math.round(days))} วัน`:'';return {...t,td,gap:t.mtd-td,need,flag};});
   const actions:string[]=[];
-  if(behind.length)actions.push(`โฟกัส ${behind.slice(0,2).map(x=>x.k).join(' + ')} ปิดช่องว่าง ${rn(Math.abs(behind.slice(0,2).reduce((x,y)=>x+y.gap,0)))}`);
-  if(multi)for(const x of shopsAgg.filter(x=>x.gap<0&&x.need!=null).slice(0,3)){const w=worstOf(x.k);if(w)actions.push(`${x.k}: ดัน ${w} · ต้องทำ ${rn(x.need)}/วัน`);}
-  else for(const x of behind.filter(x=>x.need!=null).slice(0,3))actions.push(`ดัน ${x.k} · ต้องทำ ${rn(x.need)}/วัน`);
+  if(behind.length)actions.push(`เร่งยอด ${behind.slice(0,2).map(x=>x.k).join(' และ ')} ก่อน เพราะสองกลุ่มนี้ตามหลัง Target รวมกัน ~${rn(Math.abs(behind.slice(0,2).reduce((x,y)=>x+y.gap,0)))} เครื่อง`);
+  if(multi)for(const x of shopsAgg.filter(x=>x.gap<0&&x.need!=null).slice(0,3)){const w=worstOf(x.k);if(w)actions.push(`${x.k}: เน้นขาย ${w} ให้ได้ ${rn(x.need)} เครื่อง/วัน (ตอนนี้ ${rn(x.mtd/dom)}/วัน)`);}
+  else for(const x of behind.filter(x=>x.need!=null).slice(0,3))actions.push(`${x.k}: ต้องเพิ่มเป็น ${rn(x.need)} เครื่อง/วัน (ตอนนี้ ${rn(x.mtd/dom)}/วัน)`);
   const tight=hot.filter(h=>h.flag);
-  if(tight.length)actions.push(`รุ่นเป้าสูงที่ Stock ไม่พอ: ${tight.slice(0,3).map(h=>h.item).join(', ')} → เติม/ย้ายของก่อน`);
+  if(tight.length)actions.push(`ตรวจ Stock รุ่น Target สูงที่เริ่มไม่พอ ${tight.slice(0,3).map(h=>h.item).join(', ')} แล้วขอโอน/สั่งเติมก่อนยอดขายสะดุด`);
   const slow=hot.filter(h=>h.gap<0&&!h.flag).slice(0,2);
-  if(slow.length)actions.push(`รุ่นเป้าสูงที่ยังตามหลัง: ${slow.map(h=>`${h.item} (ต้องทำ ${rn(h.need)}/วัน)`).join(', ')}`);
-  if(out.length)actions.push(`เติม/ย้ายของรุ่นที่หมดแต่มีเป้า ${out.length} จุด ภายใน 48 ชม.`);
+  if(slow.length)actions.push(`รุ่น Target สูงที่ Stock พอแต่ยอดยังตามหลัง: ${slow.map(h=>`${h.item} (เร่งให้ได้ ${rn(h.need)}/วัน)`).join(', ')} ควรดันผ่านโปรโมชันหน้าร้าน`);
+  if(out.length)actions.push(`จัดลำดับเติม/โอนสินค้า ${out.length} จุดที่ Stock หมดแต่มี Target เริ่มจากรุ่น Target สูง`);
   return {dom,left,tgt,mtd,rr,cur:mtd/dom,need:left>0?Math.max(0,tgt-mtd)/left:null,pct,behind:behind.slice(0,3).map(line),ahead:ahead.slice(0,3).map(line),shopLines:multi?shopsAgg.slice(0,3).filter(x=>x.gap<0).map(line):[],out:out.slice(0,3).map(c=>`${c.shop}–${c.item}`),outCount:out.length,noSales:noSales.slice(0,3).map(c=>`${c.shop}–${c.item}`),noSalesCount:noSales.length,hot,actions,level:modelLevel?'รุ่นย่อย':'แบรนด์'};
  })();
  const total={stock:stock(brand),tg:tg(brand),sale:sum(brand,start,cutoff)};
@@ -140,7 +140,7 @@ export default function ShopBrandMonitor({data,brand,shops,cutoff,live,onBrand,o
  <label>Brand<select value={brand} onChange={e=>{setModel('');onBrand?.(e.target.value);}}><option value="ALL">ALL BRANDS</option>{brands.map(b=><option key={b}>{b}</option>)}</select></label>
  <label>สาขา<select value={shops.length>1?'MULTI':shops[0]??''} onChange={e=>onShops?.(e.target.value?[e.target.value]:[])}><option value="">รวมทุกสาขา</option>{shops.length>1&&<option value="MULTI" disabled>{shops.length} สาขาที่เลือก</option>}{shopList.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label>
  {brand!=='ALL'&&<label>รุ่นย่อย<select value={activeModel} onChange={e=>setModel(e.target.value)}><option value="">ทุกรุ่นของ {brand}</option>{models.map(m=><option key={m}>{m}</option>)}</select></label>}
- <label>ช่วงเป้าและยอดขาย<select value={period} onChange={e=>setPeriod(e.target.value as typeof period)}><option value="day">By day</option><option value="week">Week to date</option><option value="month">Month to date</option></select></label>
+ <label>ช่วง Target และยอดขาย<select value={period} onChange={e=>setPeriod(e.target.value as typeof period)}><option value="day">By day</option><option value="week">Week to date</option><option value="month">Month to date</option></select></label>
  </div>
  {!live?<p role="status">รอข้อมูลจริงก่อนแสดงผล</p>:<article className="monitor-card"><h3>{title}</h3><p>{shops.length===1?`${shops[0]} · `:''}{brand}{activeModel&&` · ${activeModel}`} · ข้อมูลถึง {thai(cutoff)}</p>
  <div className="monitor-scroll"><table><thead><tr><th>Summary</th><th>Stock</th><th>TG</th><th>Sale</th><th>%Ach</th></tr></thead><tbody>{summary()}</tbody><tfoot>{row('total','Total',total,'monitor-total')}</tfoot></table></div>
@@ -150,15 +150,15 @@ export default function ShopBrandMonitor({data,brand,shops,cutoff,live,onBrand,o
  <p><b>WoW {rate(current,base)}</b> · {fmt(base)} → {fmt(current)}<small>{thai(addDays(monday,-7))}–{thai(addDays(cutoff,-7))} เทียบ {thai(monday)}–{thai(cutoff)}</small></p><p><b>MoM {rate(mc,mb)}</b> · {fmt(mb)} → {fmt(mc)}<small>{thai(`${prevPrefix}-01`)}–{thai(prevEnd)} เทียบ {thai(`${prefix}-01`)}–{thai(monthEnd)}</small></p>
  <p className="monitor-insight">{current==null||base==null?'ข้อมูลยังไม่ครบช่วงเทียบ WoW':`สัปดาห์นี้${current>=base?'เพิ่มขึ้น':'ลดลง'} ${fmt(Math.abs(current-base))} เครื่อง · ${current<base?'ติดตามรุ่นที่ยอดลดและตรวจ Stock รายรุ่นก่อนเติมของ':'ตรวจความพร้อม Stock ของรุ่นที่ขายเพิ่ม'}`}</p>
  {plan&&<div className="monitor-action"><h4>🎯 ชี้เป้า · {brand==='ALL'?'ทุกแบรนด์':brand} · {title}</h4>
- <p>เป้าเดือน <b>{rn(plan.tgt)}</b> · MTD <b>{rn(plan.mtd)}</b> · Run rate {rn(plan.rr)} = <b>{plan.pct(plan.rr,plan.tgt)}</b></p>
+ <p>Target เดือน <b>{rn(plan.tgt)}</b> · MTD <b>{rn(plan.mtd)}</b> · Run rate {rn(plan.rr)} = <b>{plan.pct(plan.rr,plan.tgt)}</b></p>
  <p>⏱ เหลือ {plan.left} วัน ต้องทำ <b>{plan.need==null?'—':rn(plan.need)}</b>/วัน (ตอนนี้ {rn(plan.cur)}/วัน)</p>
- {plan.hot.length>0&&<><h5>📌 รุ่นย่อยเป้าสูง (Top {plan.hot.length})</h5><div className="monitor-scroll"><table className="monitor-hot"><thead><tr><th>รุ่น</th><th>เป้าเดือน</th><th>MTD</th><th>%Ach</th><th>Stock</th><th>ต้องทำ/วัน</th><th></th></tr></thead><tbody>{plan.hot.map(h=><tr key={h.item}><th>{h.item}</th><td>{rn(h.tgt)}</td><td>{rn(h.mtd)}</td><td><span className={h.gap>=0?'monitor-up':'monitor-down'}>{plan.pct(h.mtd,h.td)}</span></td><td>{rn(h.stock)}</td><td>{rn(h.need)}</td><td>{h.flag}</td></tr>)}</tbody></table></div></>}
- {plan.behind.length>0&&<><h5>⚠️ {plan.level}ที่ขาดมากสุด (MTD / เป้าถึงวันนี้)</h5><ul>{plan.behind.map(x=><li key={x}>{x}</li>)}</ul></>}
- {plan.shopLines.length>0&&<><h5>🏪 สาขาที่ตามหลัง</h5><ul>{plan.shopLines.map(x=><li key={x}>{x}</li>)}</ul></>}
- {plan.ahead.length>0&&<><h5>⭐ {plan.level}ที่เกินเป้า</h5><ul>{plan.ahead.map(x=><li key={x}>{x}</li>)}</ul></>}
- {(plan.outCount>0||plan.noSalesCount>0)&&<><h5>🔧 ต้องแก้ด่วน</h5><ul>{plan.outCount>0&&<li>ของหมดแต่มีเป้า {plan.outCount} จุด เช่น {plan.out.join(', ')}</li>}{plan.noSalesCount>0&&<li>ยังไม่มียอดทั้งที่มีเป้า {plan.noSalesCount} จุด เช่น {plan.noSales.join(', ')}</li>}</ul></>}
- {plan.actions.length>0&&<><h5>🎯 Action</h5><ol>{plan.actions.map(x=><li key={x}>{x}</li>)}</ol></>}
- <small>MTD = ยอดสะสมเดือนนี้ · เป้าถึงวันนี้ = เป้าเดือน ÷ {monthDays} × {plan.dom} วัน · Run rate = MTD ÷ {plan.dom} × {monthDays}</small></div>}
- <small>QTY (เครื่อง) · TG = เป้าเดือน ÷ {monthDays} × {days} วัน · Stock จาก B5 Stock Command Center ไม่รวมเครื่อง Demo{data.stockUpdatedAt?` · อัปเดต ${new Date(data.stockUpdatedAt).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})}`:''}{brand!=='ALL'&&!cutoff.startsWith(modelTargets.month)?' · เดือนนี้ไม่มีเป้ารายรุ่น':''}</small></article>}
+ {plan.hot.length>0&&<><h5>📌 รุ่นย่อย Target สูง (Top {plan.hot.length})</h5><div className="monitor-scroll"><table className="monitor-hot"><thead><tr><th>รุ่น</th><th>Target เดือน</th><th>MTD</th><th>%Ach</th><th>Stock</th><th>ต้องทำ/วัน</th><th></th></tr></thead><tbody>{plan.hot.map(h=><tr key={h.item}><th>{h.item}</th><td>{rn(h.tgt)}</td><td>{rn(h.mtd)}</td><td><span className={h.gap>=0?'monitor-up':'monitor-down'}>{plan.pct(h.mtd,h.td)}</span></td><td>{rn(h.stock)}</td><td>{rn(h.need)}</td><td>{h.flag}</td></tr>)}</tbody></table></div></>}
+ {plan.behind.length>0&&<><h5>📉 {plan.level}ที่ตามหลัง Target มากสุด (MTD / Target ถึงวันนี้)</h5><ul>{plan.behind.map(x=><li key={x}>{x}</li>)}</ul></>}
+ {plan.shopLines.length>0&&<><h5>🏪 สาขาที่ต้องเร่ง</h5><ul>{plan.shopLines.map(x=><li key={x}>{x}</li>)}</ul></>}
+ {plan.ahead.length>0&&<><h5>🚀 {plan.level}ที่นำ Target</h5><ul>{plan.ahead.map(x=><li key={x}>{x}</li>)}</ul></>}
+ {(plan.outCount>0||plan.noSalesCount>0)&&<><h5>🧩 ประเด็นที่ต้องเคลียร์</h5><ul>{plan.outCount>0&&<li>Stock หมดแต่มี Target {plan.outCount} จุด เช่น {plan.out.join(', ')}</li>}{plan.noSalesCount>0&&<li>ยังไม่มียอดขายทั้งที่มี Target {plan.noSalesCount} จุด เช่น {plan.noSales.join(', ')}</li>}</ul></>}
+ {plan.actions.length>0&&<><h5>✅ ข้อเสนอแนะ</h5><ol>{plan.actions.map(x=><li key={x}>{x}</li>)}</ol></>}
+ <small>MTD = ยอดสะสมเดือนนี้ · Target ถึงวันนี้ = Target เดือน ÷ {monthDays} × {plan.dom} วัน · Run rate = MTD ÷ {plan.dom} × {monthDays}</small></div>}
+ <small>QTY (เครื่อง) · TG = Target เดือน ÷ {monthDays} × {days} วัน · Stock จาก B5 Stock Command Center ไม่รวมเครื่อง Demo{data.stockUpdatedAt?` · อัปเดต ${new Date(data.stockUpdatedAt).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})}`:''}{brand!=='ALL'&&!cutoff.startsWith(modelTargets.month)?' · เดือนนี้ไม่มีเป้ารายรุ่น':''}</small></article>}
  </section>;
 }
