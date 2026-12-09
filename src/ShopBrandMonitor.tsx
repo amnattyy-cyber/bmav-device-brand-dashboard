@@ -78,6 +78,56 @@ export default function ShopBrandMonitor({data,brand,shops,cutoff,live,onBrand,o
   if(brand!=='IPHONE')return shown.map(m=>row(m,m,modelValues([modelKey(m)])));
   return seriesOrder.map(group=>{const members=shown.filter(m=>series(m)===group);if(!members.length)return null;const expanded=open.includes(group);return <Fragment key={group}>{row(group,group,modelValues(members.map(modelKey)),'monitor-group',()=>setOpen(expanded?open.filter(g=>g!==group):[...open,group]),expanded)}{expanded&&members.map(m=>row(m,m,modelValues([modelKey(m)]),'monitor-sub'))}</Fragment>;});
  };
+ const rn=(v:number|null)=>fmt(v==null?null:Math.round(v));
+ type PlanCell={code:string;shop:string;item:string;tgt:number;mtd:number;stock:number};
+ const plan=(()=>{
+  const dom=Number(cutoff.slice(8)),left=monthDays-dom;
+  if(!live||!known(`${prefix}-01`,cutoff))return null;
+  const inMonth=(d:string)=>d.startsWith(prefix)&&d<=cutoff;
+  const modelLevel=brand!=='ALL'&&monthTargets.length>0;
+  const m=new Map<string,PlanCell>();
+  const cell=(code:string,key:string,item:string)=>{const k=code+'|'+key;let c=m.get(k);if(!c){c={code,shop:String(names.get(code)??code),item,tgt:0,mtd:0,stock:0};m.set(k,c);}return c;};
+  if(modelLevel){
+   for(const r of monthTargets)cell(r[0],modelKey(r[2]),r[2]).tgt+=r[3];
+   for(const r of data.modelSales)if(r.brand===brand&&scoped(r.code)&&inMonth(r.date)){const c=m.get(r.code+'|'+modelKey(r.model));if(c)c.mtd+=r.qty;}
+   for(const r of stockRows){const c=m.get(r.code+'|'+stockKey(r));if(c)c.stock+=r.balance;}
+  }else{
+   for(const r of data.shops)if(scoped(r.code)&&(brand==='ALL'||r.brand===brand))cell(r.code,r.brand,r.brand).tgt+=r.targetQty;
+   for(const r of data.sales)if(scoped(r.code)&&inMonth(r.date)){const c=m.get(r.code+'|'+r.brand);if(c)c.mtd+=r.qty;}
+   for(const r of stockRows){const c=m.get(r.code+'|'+stockBrand(r.brand));if(c)c.stock+=r.balance;}
+  }
+  const cells=[...m.values()].filter(c=>c.tgt>0);
+  if(!cells.length)return null;
+  const agg=(key:(c:PlanCell)=>string)=>{const g=new Map<string,{k:string;tgt:number;mtd:number}>();for(const c of cells){const k=key(c);const a=g.get(k)??{k,tgt:0,mtd:0};a.tgt+=c.tgt;a.mtd+=c.mtd;g.set(k,a);}return [...g.values()].map(a=>({...a,td:a.tgt*dom/monthDays,gap:a.mtd-a.tgt*dom/monthDays,need:left>0?Math.max(0,a.tgt-a.mtd)/left:null})).sort((x,y)=>x.gap-y.gap);};
+  const items=agg(c=>c.item),shopsAgg=agg(c=>c.shop);
+  const tgt=cells.reduce((x,c)=>x+c.tgt,0),mtd=cells.reduce((x,c)=>x+c.mtd,0),rr=mtd/dom*monthDays;
+  const stockKnown=stockRows.length>0;
+  const out=cells.filter(c=>stockKnown&&c.stock<=0).sort((x,y)=>y.tgt-x.tgt);
+  const noSales=modelLevel?[]:cells.filter(c=>c.mtd===0).sort((x,y)=>y.tgt-x.tgt);
+  const pct=(a:number,b:number)=>b>0?`${Math.round(a/b*100)}%`:'—';
+  const dot=(a:number,b:number)=>b<=0?'⚪':a/b>=1?'🟢':a/b>=.8?'🟡':'🔴';
+  const line=(x:{k:string;tgt:number;mtd:number;td:number;gap:number})=>`${dot(x.mtd,x.td)} ${x.k} ${rn(x.mtd)}/${rn(x.td)} = ${pct(x.mtd,x.td)} (${x.gap>=0?'+':''}${rn(x.gap)})`;
+  const behind=items.filter(x=>x.gap<0),ahead=items.filter(x=>x.gap>0).reverse();
+  const multi=shops.length!==1;
+  const worstOf=(shop:string)=>{const mine=cells.filter(c=>c.shop===shop&&c.tgt-c.mtd>0).sort((x,y)=>(y.tgt-y.mtd)-(x.tgt-x.mtd))[0];return mine?.item;};
+  const tm=new Map<string,{item:string;tgt:number;mtd:number;stock:number}>();
+  if(cutoff.startsWith(modelTargets.month)){
+   for(const r of targetRows)if((brand==='ALL'||r[1]===brand)&&scoped(r[0])){const k=modelKey(r[2]);const t=tm.get(k)??{item:r[2],tgt:0,mtd:0,stock:0};t.tgt+=r[3];tm.set(k,t);}
+   for(const r of data.modelSales)if((brand==='ALL'||r.brand===brand)&&scoped(r.code)&&inMonth(r.date)){const t=tm.get(modelKey(r.model));if(t)t.mtd+=r.qty;}
+   for(const r of stockRows){const t=tm.get(stockKey(r));if(t)t.stock+=r.balance;}
+  }
+  const hot=[...tm.values()].sort((x,y)=>y.tgt-x.tgt).slice(0,8).map(t=>{const td=t.tgt*dom/monthDays;const need=left>0?Math.max(0,t.tgt-t.mtd)/left:null;const days=need&&need>0&&stockKnown?t.stock/need:null;const flag=!stockKnown||need==null||need<=0?'':t.stock<=0?'🚨 ของหมด':days!=null&&days<7?`⚠️ พอขาย ~${Math.max(1,Math.round(days))} วัน`:'';return {...t,td,gap:t.mtd-td,need,flag};});
+  const actions:string[]=[];
+  if(behind.length)actions.push(`โฟกัส ${behind.slice(0,2).map(x=>x.k).join(' + ')} ปิดช่องว่าง ${rn(Math.abs(behind.slice(0,2).reduce((x,y)=>x+y.gap,0)))}`);
+  if(multi)for(const x of shopsAgg.filter(x=>x.gap<0&&x.need!=null).slice(0,3)){const w=worstOf(x.k);if(w)actions.push(`${x.k}: ดัน ${w} · ต้องทำ ${rn(x.need)}/วัน`);}
+  else for(const x of behind.filter(x=>x.need!=null).slice(0,3))actions.push(`ดัน ${x.k} · ต้องทำ ${rn(x.need)}/วัน`);
+  const tight=hot.filter(h=>h.flag);
+  if(tight.length)actions.push(`รุ่นเป้าสูงที่ Stock ไม่พอ: ${tight.slice(0,3).map(h=>h.item).join(', ')} → เติม/ย้ายของก่อน`);
+  const slow=hot.filter(h=>h.gap<0&&!h.flag).slice(0,2);
+  if(slow.length)actions.push(`รุ่นเป้าสูงที่ยังตามหลัง: ${slow.map(h=>`${h.item} (ต้องทำ ${rn(h.need)}/วัน)`).join(', ')}`);
+  if(out.length)actions.push(`เติม/ย้ายของรุ่นที่หมดแต่มีเป้า ${out.length} จุด ภายใน 48 ชม.`);
+  return {dom,left,tgt,mtd,rr,cur:mtd/dom,need:left>0?Math.max(0,tgt-mtd)/left:null,pct,behind:behind.slice(0,3).map(line),ahead:ahead.slice(0,3).map(line),shopLines:multi?shopsAgg.slice(0,3).filter(x=>x.gap<0).map(line):[],out:out.slice(0,3).map(c=>`${c.shop}–${c.item}`),outCount:out.length,noSales:noSales.slice(0,3).map(c=>`${c.shop}–${c.item}`),noSalesCount:noSales.length,hot,actions,level:modelLevel?'รุ่นย่อย':'แบรนด์'};
+ })();
  const total={stock:stock(brand),tg:tg(brand),sale:sum(brand,start,cutoff)};
  const weeks=Array.from({length:5},(_,i)=>addDays(monday,(i-4)*7));
  const daily=(w:string,i:number)=>addDays(w,i)>cutoff?null:sum(brand,addDays(w,i),addDays(w,i));
@@ -99,6 +149,16 @@ export default function ShopBrandMonitor({data,brand,shops,cutoff,live,onBrand,o
  <tr><th>+/− WK {isoWeek(monday)} เทียบ WK {isoWeek(addDays(monday,-7))}</th>{Array.from({length:7},(_,i)=>diff(daily(monday,i),addDays(monday,i)>cutoff?null:daily(addDays(monday,-7),i),i))}{diff(current,base)}</tr></tbody></table></div>
  <p><b>WoW {rate(current,base)}</b> · {fmt(base)} → {fmt(current)}<small>{thai(addDays(monday,-7))}–{thai(addDays(cutoff,-7))} เทียบ {thai(monday)}–{thai(cutoff)}</small></p><p><b>MoM {rate(mc,mb)}</b> · {fmt(mb)} → {fmt(mc)}<small>{thai(`${prevPrefix}-01`)}–{thai(prevEnd)} เทียบ {thai(`${prefix}-01`)}–{thai(monthEnd)}</small></p>
  <p className="monitor-insight">{current==null||base==null?'ข้อมูลยังไม่ครบช่วงเทียบ WoW':`สัปดาห์นี้${current>=base?'เพิ่มขึ้น':'ลดลง'} ${fmt(Math.abs(current-base))} เครื่อง · ${current<base?'ติดตามรุ่นที่ยอดลดและตรวจ Stock รายรุ่นก่อนเติมของ':'ตรวจความพร้อม Stock ของรุ่นที่ขายเพิ่ม'}`}</p>
+ {plan&&<div className="monitor-action"><h4>🎯 ชี้เป้า · {brand==='ALL'?'ทุกแบรนด์':brand} · {title}</h4>
+ <p>เป้าเดือน <b>{rn(plan.tgt)}</b> · MTD <b>{rn(plan.mtd)}</b> · Run rate {rn(plan.rr)} = <b>{plan.pct(plan.rr,plan.tgt)}</b></p>
+ <p>⏱ เหลือ {plan.left} วัน ต้องทำ <b>{plan.need==null?'—':rn(plan.need)}</b>/วัน (ตอนนี้ {rn(plan.cur)}/วัน)</p>
+ {plan.hot.length>0&&<><h5>📌 รุ่นย่อยเป้าสูง (Top {plan.hot.length})</h5><div className="monitor-scroll"><table className="monitor-hot"><thead><tr><th>รุ่น</th><th>เป้าเดือน</th><th>MTD</th><th>%Ach</th><th>Stock</th><th>ต้องทำ/วัน</th><th></th></tr></thead><tbody>{plan.hot.map(h=><tr key={h.item}><th>{h.item}</th><td>{rn(h.tgt)}</td><td>{rn(h.mtd)}</td><td><span className={h.gap>=0?'monitor-up':'monitor-down'}>{plan.pct(h.mtd,h.td)}</span></td><td>{rn(h.stock)}</td><td>{rn(h.need)}</td><td>{h.flag}</td></tr>)}</tbody></table></div></>}
+ {plan.behind.length>0&&<><h5>⚠️ {plan.level}ที่ขาดมากสุด (MTD / เป้าถึงวันนี้)</h5><ul>{plan.behind.map(x=><li key={x}>{x}</li>)}</ul></>}
+ {plan.shopLines.length>0&&<><h5>🏪 สาขาที่ตามหลัง</h5><ul>{plan.shopLines.map(x=><li key={x}>{x}</li>)}</ul></>}
+ {plan.ahead.length>0&&<><h5>⭐ {plan.level}ที่เกินเป้า</h5><ul>{plan.ahead.map(x=><li key={x}>{x}</li>)}</ul></>}
+ {(plan.outCount>0||plan.noSalesCount>0)&&<><h5>🔧 ต้องแก้ด่วน</h5><ul>{plan.outCount>0&&<li>ของหมดแต่มีเป้า {plan.outCount} จุด เช่น {plan.out.join(', ')}</li>}{plan.noSalesCount>0&&<li>ยังไม่มียอดทั้งที่มีเป้า {plan.noSalesCount} จุด เช่น {plan.noSales.join(', ')}</li>}</ul></>}
+ {plan.actions.length>0&&<><h5>🎯 Action</h5><ol>{plan.actions.map(x=><li key={x}>{x}</li>)}</ol></>}
+ <small>MTD = ยอดสะสมเดือนนี้ · เป้าถึงวันนี้ = เป้าเดือน ÷ {monthDays} × {plan.dom} วัน · Run rate = MTD ÷ {plan.dom} × {monthDays}</small></div>}
  <small>QTY (เครื่อง) · TG = เป้าเดือน ÷ {monthDays} × {days} วัน · Stock จาก B5 Stock Command Center ไม่รวมเครื่อง Demo{data.stockUpdatedAt?` · อัปเดต ${new Date(data.stockUpdatedAt).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})}`:''}{brand!=='ALL'&&!cutoff.startsWith(modelTargets.month)?' · เดือนนี้ไม่มีเป้ารายรุ่น':''}</small></article>}
  </section>;
 }
