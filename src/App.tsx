@@ -105,6 +105,9 @@ function momTone(current: number, previous: number) {
 
 export default function Home() {
   const [expandedBranchBrand, setExpandedBranchBrand] = useState<string | null>(null);
+  const [comparisonSort, setComparisonSort] = useState("actual");
+  const [modelDirection, setModelDirection] = useState("all");
+  const [modelCompare, setModelCompare] = useState<"mom" | "wow">("mom");
   const [branchModelQuery, setBranchModelQuery] = useState("");
   const [workspacePage, setWorkspacePage] = useState("overview");
   const [productPage, setProductPage] = useState("Device");
@@ -213,7 +216,10 @@ export default function Home() {
 
   const chooseBrand = (brand: string) => {
     setSelectedBrand(brand);
-    setSelectedShops((current) => current.filter((code) => data.shops.some((row) => row.code === code && (brand === "ALL" || row.brand === brand))));
+    if (workspacePage !== "branch-brand") setSelectedShops((current) => current.filter((code) => data.shops.some((row) => row.code === code && (brand === "ALL" || row.brand === brand))));
+    setExpandedBranchBrand(null);
+    setBranchModelQuery("");
+    setModelDirection("all");
   };
 
   const toggleShop = (code: string) => {
@@ -955,6 +961,7 @@ export default function Home() {
   );
 
   const workspaceItems = [["overview","ภาพรวม"],["wow","WoW"],["mom","MoM"],["branch-brand","สาขา × แบรนด์"],["product","By Product"],["focus","Focus entry Model"],["staff","Staff Ranking"]];
+  const sortPicker = (label: string) => <label className="comparison-sort">{label}<select aria-label={label} value={comparisonSort} onChange={e=>setComparisonSort(e.target.value)}><option value="actual">ยอดปัจจุบัน สูงก่อน</option><option value="mom-down">MoM · ลดมากสุด</option><option value="mom-up">MoM · เพิ่มมากสุด</option><option value="wow-down">WoW · ลดมากสุด</option><option value="wow-up">WoW · เพิ่มมากสุด</option></select></label>;
   const workspaceTitle = workspaceItems.find(([id])=>id===workspacePage)?.[1] ?? "ภาพรวม";
   const unavailable = workspacePage === "staff" || (workspacePage === "product" && productPage !== "Device");
   const report = reportMetrics(dailyValues, metric === "net" ? scopeRow.previousDailyNet ?? [] : scopeRow.previousDailyQty ?? [], metric === "net" ? scopeRow.targetNet : scopeRow.targetQty, selectedDay, daysInMonth, previousMonthDays);
@@ -989,21 +996,37 @@ export default function Home() {
   const branchSelection = new Set(selectedShops);
   const allBranches = selectedShops.length === 0 || branchOptions.every(([code]) => branchSelection.has(code));
   const isBranchSelected = (code: string) => selectedShops.length === 0 || branchSelection.has(code);
+  const weekAvailable = wow.period.currentDays > 0 && wow.period.baseEnd !== null;
+  const monthAvailable = data.hasMonthSales !== false && report.matchedDays > 0;
+  const compareRows = <T extends { monthBase: number; monthActual: number; weekBase: number; weekActual: number }>(rows: T[]) => {
+    const rank = (row: T) => comparisonSort.startsWith("mom") ? row.monthActual - row.monthBase :
+      comparisonSort.startsWith("wow") ? row.weekActual - row.weekBase : row.monthActual;
+    return rows.sort((a,b) => comparisonSort.endsWith("down") ? rank(a)-rank(b) : rank(b)-rank(a));
+  };
+  const executiveWeekDelta = new Map(allBrandWow.rows.map(row => [row.brand, metric === "net" ? row.diffNet : row.diffQty]));
+  const executiveOrder = compareRows(executiveOverview.rows.map(row => ({...row, monthBase: row.previous, monthActual: row.actual, weekBase: 0, weekActual: executiveWeekDelta.get(row.brand) ?? 0 })));
+  const byShop = selectedBrand !== "ALL";
   const branchBrandRows = workspacePage === "branch-brand" && branchOptions.length ? (() => {
     const monthRows = data.shops.filter(row => isBranchSelected(row.code));
     const weekRows = data.sales.filter(row => isBranchSelected(row.code));
-    const brands = [...new Set([...data.brands, ...data.shops, ...weekRows].map(row => row.brand))];
-    return brands.map(brand => {
-      const month = combineRows(monthRows.filter(row => row.brand === brand));
-      const week = weekRows.filter(row => row.brand === brand);
+    const brands = [...new Set([...data.brands, ...data.shops, ...weekRows].map(row => row.brand).filter(Boolean))];
+    const options = byShop
+      ? branchOptions.filter(([code]) => isBranchSelected(code)).map(([code, label]) => ({ id: code, label, code, brand: selectedBrand }))
+      : brands.map(brand => ({ id: brand, label: brand, code: null, brand }));
+    return compareRows(options.map(option => {
+      const matches = (row: { brand: string; code: string }) => row.brand === option.brand && (option.code === null || row.code === option.code);
+      const month = combineRows(monthRows.filter(matches));
+      const week = weekRows.filter(matches);
+      const monthBase = sumTo((metric === "net" ? month.previousDailyNet : month.previousDailyQty) ?? [], report.matchedDays);
+      const monthActual = sumTo(metric === "net" ? month.dailyNet : month.dailyQty, report.matchedDays);
       return {
-        brand,
-        monthBase: sumTo((metric === "net" ? month.previousDailyNet : month.previousDailyQty) ?? [], report.matchedDays),
-        monthActual: sumTo(metric === "net" ? month.dailyNet : month.dailyQty, report.matchedDays),
+        ...option, monthBase, monthActual,
+        hasTarget: (metric === "net" ? month.targetNet : month.targetQty) > 0,
+        noSales: monthAvailable && sumTo(month.dailyQty, report.matchedDays) === 0 && sumTo(month.dailyNet, report.matchedDays) === 0,
         weekBase: salesSnapshot(week, wow.period.baseStart, wow.period.baseEnd)[metric],
         weekActual: salesSnapshot(week, wow.period.currentStart, wow.period.currentEnd)[metric],
       };
-    }).sort((a, b) => b.monthActual - a.monthActual || a.brand.localeCompare(b.brand));
+    }));
   })() : [];
   const previousPrefix = new Date(Date.UTC(yearNumber, monthNumber - 2, 1)).toISOString().slice(0, 7);
   const matchedEnd = String(report.matchedDays).padStart(2, "0");
@@ -1015,16 +1038,20 @@ export default function Home() {
     [wow.period.baseStart, wow.period.baseEnd],
     [wow.period.currentStart, wow.period.currentEnd],
   ] as const;
-  const modelMode = workspacePage === "branch-brand" && expandedBranchBrand !== null;
+  const expandedComparison = branchBrandRows.find(row => row.id === expandedBranchBrand);
+  const modelMode = workspacePage === "branch-brand" && expandedComparison !== undefined;
   const modelDates = new Set(modelMode ? data.modelSales.map(row => row.date) : []);
   const coversModelPeriod = ([start, end]: readonly [string, string | null]) =>
-    Boolean(end && modelDates.has(start) && modelDates.has(end));
+    Boolean(end && isoDateRange(start, end).every(day => modelDates.has(day)));
   const modelMonthAvailable = data.hasMonthSales !== false && monthRanges.every(coversModelPeriod);
-  const modelWeekAvailable = wow.period.currentDays > 0 && weekRangesForBranch.every(coversModelPeriod);
+  const modelWeekAvailable = weekAvailable && weekRangesForBranch.every(coversModelPeriod);
+  const comparisonModelAvailable = modelCompare === "mom" ? modelMonthAvailable : modelWeekAvailable;
+  const otherMetric = metric === "net" ? "qty" : "net";
+  const otherUnit = metric === "net" ? "เครื่อง" : "บาท";
   const branchModelRows = modelMode ? (() => {
     const groups = new Map<string, typeof data.modelSales>();
     for (const row of data.modelSales) {
-      if (!isBranchSelected(row.code) || row.brand !== expandedBranchBrand) continue;
+      if (!isBranchSelected(row.code) || row.brand !== expandedComparison?.brand || (expandedComparison.code !== null && row.code !== expandedComparison.code)) continue;
       if (![...monthRanges, ...weekRangesForBranch].some(([start, end]) => end && row.date >= start && row.date <= end)) continue;
       const key = row.model;
       if (!key.toLocaleLowerCase().includes(branchModelQuery.trim().toLocaleLowerCase())) continue;
@@ -1032,13 +1059,23 @@ export default function Home() {
       if (group) group.push(row);
       else groups.set(key, [row]);
     }
-    return [...groups].map(([brand, rows]) => ({
-      brand,
-      monthBase: salesSnapshot(rows, ...monthRanges[0])[metric],
-      monthActual: salesSnapshot(rows, ...monthRanges[1])[metric],
-      weekBase: salesSnapshot(rows, ...weekRangesForBranch[0])[metric],
-      weekActual: salesSnapshot(rows, ...weekRangesForBranch[1])[metric],
-    })).sort((a, b) => b.monthActual - a.monthActual || b.weekActual - a.weekActual || a.brand.localeCompare(b.brand));
+    return [...groups].map(([brand, rows]) => {
+      const mb = salesSnapshot(rows, ...monthRanges[0]);
+      const ma = salesSnapshot(rows, ...monthRanges[1]);
+      const wb = salesSnapshot(rows, ...weekRangesForBranch[0]);
+      const wa = salesSnapshot(rows, ...weekRangesForBranch[1]);
+      return { brand, monthBase: mb[metric], monthActual: ma[metric], weekBase: wb[metric], weekActual: wa[metric],
+        monthOther: ma[otherMetric]-mb[otherMetric], weekOther: wa[otherMetric]-wb[otherMetric] };
+    }).filter(row => {
+      const change = modelCompare === "mom" ? row.monthActual-row.monthBase : row.weekActual-row.weekBase;
+      return modelDirection === "all" || !comparisonModelAvailable || (modelDirection === "up" ? change > 0 : change < 0);
+    }).sort((a, b) => {
+      if (modelDirection !== "all" && comparisonModelAvailable) {
+        const delta = (row: typeof a) => modelCompare === "mom" ? row.monthActual-row.monthBase : row.weekActual-row.weekBase;
+        return modelDirection === "up" ? delta(b)-delta(a) : delta(a)-delta(b);
+      }
+      return b.monthActual - a.monthActual || b.weekActual - a.weekActual || a.brand.localeCompare(b.brand);
+    });
   })() : [];
   const branchBrandTotal = branchBrandRows.reduce((total, row) => ({
     monthBase: total.monthBase + row.monthBase,
@@ -1046,10 +1083,10 @@ export default function Home() {
     weekBase: total.weekBase + row.weekBase,
     weekActual: total.weekActual + row.weekActual,
   }), { monthBase: 0, monthActual: 0, weekBase: 0, weekActual: 0 });
-  const branchComparisonCells = (base: number, actual: number, available: boolean) => <>
+  const branchComparisonCells = (base: number, actual: number, available: boolean, other?: number) => <>
     <td>{available ? tableValue(base) : "—"}</td>
     <td>{available ? tableValue(actual) : "—"}</td>
-    <td className={actual >= base ? "positive-gap" : "gap"}>{available ? signedInteger(actual - base) : "—"}</td>
+    <td className={actual >= base ? "positive-gap" : "gap"}>{available ? signedInteger(actual - base) : "—"}{available && other !== undefined && <small>{signedInteger(other)} {otherUnit}</small>}</td>
     <td><span className={`mom-value ${available ? momTone(actual, base) : "mom-neutral"}`}>{available ? momLabel(actual, base) : "—"}</span></td>
   </>;
   const monthlyShopTotals = monthlyShopRows.reduce((total, row) => ({ current: total.current + row.current, previous: total.previous + row.previous }), { current: 0, previous: 0 });
@@ -1073,7 +1110,7 @@ export default function Home() {
       "ยังไม่มี Target รายรุ่นและเวลาตัด Stock ต้นทางในชุดข้อมูลนี้ จึงไม่แสดง %Ach รายรุ่นหรือยืนยันวันที่สต็อก");
   } else if(data.hasMonthSales===false) reportLines.push("ยังไม่มีข้อมูลขายของเดือนที่เลือก จึงยังประเมินผลงานหรือแนวโน้มไม่ได้","Target เดือนนี้ "+fmt(metric==="net"?scopeRow.targetNet:scopeRow.targetQty),"Action: ตรวจการอัปเดตข้อมูลขายก่อนรายงานผล");
   else {
-    reportLines.push("สถานะ: Actual "+fmt(report.actual)+" / Target "+fmt(metric==="net"?scopeRow.targetNet:scopeRow.targetQty)+" ("+(report.achievement==null?"ไม่มีเป้า":report.achievement.toFixed(1)+"%")+") · เวลาผ่านไป "+report.elapsed.toFixed(1)+"% · "+(report.achievement==null?"ยังประเมินไม่ได้":report.achievement>=report.elapsed?"ตามหรือเร็วกว่าแผน":"ช้ากว่าแผน")+" · คาดปิดเดือน "+fmt(report.runrate),
+    reportLines.push("สถานะ: Actual "+fmt(report.actual)+" / เป้าเต็มเดือน "+fmt(metric==="net"?scopeRow.targetNet:scopeRow.targetQty)+" ("+(report.achievement==null?"ไม่มีเป้า":report.achievement.toFixed(1)+"%")+") · เวลาผ่านไป "+report.elapsed.toFixed(1)+"% · "+(report.achievement==null?"ยังประเมินไม่ได้":report.achievement>=report.elapsed?"ตามหรือเร็วกว่าแผน":"ช้ากว่าแผน")+" · คาดปิดเดือน "+fmt(report.runrate),
       "รายวัน: วันที่ "+selectedDay+" "+fmt(report.latest)+" · เป้าเฉลี่ย/วัน "+fmt(report.dailyTarget)+" · ผ่านเป้า "+(report.passed??"—")+"/"+selectedDay+" วัน",
       "MoM: วันที่ 1–"+report.matchedDays+" "+fmt(report.currentMatched)+" เทียบ "+fmt(report.base)+" ("+(report.rate==null?"ไม่มีฐาน":signed(report.rate))+")",
       "WoW: "+wow.range.id+" "+shortDateRange(wow.period.currentStart,wow.period.currentEnd)+" เทียบ "+shortDateRange(wow.period.baseStart,wow.period.baseEnd)+" · "+wow.period.currentDays+" วันเท่ากัน · "+fmt(wow.current[metric])+" เทียบ "+fmt(wow.previous[metric])+" ("+wowRateLabel(metric==="net"?wow.netRate:wow.qtyRate)+")");
@@ -1089,7 +1126,17 @@ export default function Home() {
   const copyReport=async()=>{try{await navigator.clipboard.writeText(reportText);setCopyStatus("คัดลอกแล้ว");}catch{setManualCopy(true);setCopyStatus("เลือกข้อความด้านล่างเพื่อคัดลอก");}};
   return (
     <main data-workspace-page={workspacePage} data-product={productPage} className={matrixCapture ? "matrix-capture-active" : modelTableCapture ? `model-table-capture-active capture-${modelTableCapture}` : ""}>
-      <aside className="workspace-sidebar"><div className="workspace-logo">BMAV <span>Central</span></div><p>PERFORMANCE WORKSPACE</p><nav aria-label="เมนู Performance">{workspaceItems.map(([id,label])=><button key={id} className={workspacePage===id?"active":""} aria-current={workspacePage===id?"page":undefined} onClick={()=>{if(id==="branch-brand")setSelectedBrand("ALL");setWorkspacePage(id);setMatrixCapture(false);setModelTableCapture(null);setCopyStatus("");setManualCopy(false);window.scrollTo({top:0});}}>{label}</button>)}</nav><div className="workspace-sidebar-foot">ข้อมูลตามตัวกรองที่เลือก<br/>รีเฟรชทุก 5 นาที</div></aside>
+      <style>{`
+        .comparison-context{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.55rem 1rem;padding:.65rem .8rem;margin:.5rem 0 1rem;background:#eef3fc;border-radius:10px;color:#1e3153;font-size:.85rem}
+        main[data-workspace-page="branch-brand"] .filter-dock .shop-filter{display:flex}
+        .comparison-sort,.branch-model-tools label{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;font-weight:600}
+        .comparison-sort select,.branch-model-tools select{padding:.4rem .55rem;border:1px solid #a9b9d0;border-radius:6px;background:#fff;color:#1e3153}
+        .branch-model-tools .branch-view-controls{display:flex;flex-wrap:wrap;gap:.65rem}
+        .branch-brand-table tr>th:first-child[scope=row],.branch-brand-table thead tr:first-child>th:first-child{position:sticky;left:0;z-index:1;background:#f4f7fc;color:#152c4d;box-shadow:3px 0 5px #172c451a}
+        .branch-brand-table tr>th small,.branch-model-row td small{display:block;font-size:.72rem;font-weight:600}
+        .comparison-stock{margin:1.2rem 0}.comparison-stock>summary{cursor:pointer;font-weight:700;padding:.8rem;background:#eef3fc;border-radius:8px}
+      `}</style>
+      <aside className="workspace-sidebar"><div className="workspace-logo">BMAV <span>Central</span></div><p>PERFORMANCE WORKSPACE</p><nav aria-label="เมนู Performance">{workspaceItems.map(([id,label])=><button key={id} className={workspacePage===id?"active":""} aria-current={workspacePage===id?"page":undefined} onClick={()=>{if(id==="branch-brand"){setExpandedBranchBrand(null);setBranchModelQuery("");setModelDirection("all");}setWorkspacePage(id);setMatrixCapture(false);setModelTableCapture(null);setCopyStatus("");setManualCopy(false);window.scrollTo({top:0});}}>{label}</button>)}</nav><div className="workspace-sidebar-foot">ข้อมูลตามตัวกรองที่เลือก<br/>รีเฟรชทุก 5 นาที</div></aside>
       <header className="workspace-header shell"><div><small>BMAV CENTRAL / PERFORMANCE</small><h1>{workspaceTitle}</h1><p>{data.month} · Device Performance · {shopName}</p></div><span className={`source-badge ${sourceStatus}`}>{sourceStatus==="live"?"LIVE":sourceStatus==="loading"?"กำลังโหลด":"ข้อมูลสำรอง"}</span></header>
       {(workspacePage==="product"||workspacePage==="staff")&&<div className="workspace-product-tabs shell">{["Device","GIA","Postpay","TOL"].map(p=><button key={p} className={productPage===p?"active":""} onClick={()=>setProductPage(p)}>{p}</button>)}</div>}
       {unavailable&&<section className="workspace-empty shell"><h2>{workspacePage==="staff"?"Staff Ranking":productPage}</h2><p>ยังไม่ได้เชื่อมข้อมูล{workspacePage==="staff"?"รายพนักงาน":productPage}กับ Dashboard นี้</p><p>เมื่อมีข้อมูลจริงจะแสดงยอดขาย เป้าหมาย อันดับ และบทสรุปตามตัวกรอง โดยไม่ใช้ข้อมูลสาธิต</p></section>}
@@ -1106,12 +1153,12 @@ export default function Home() {
         <div className="filter-group metric-filter"><span className="filter-label">มุมมองหลัก</span><div className="segmented"><button className={metric === "net" ? "selected" : ""} onClick={() => setMetric("net")}>Net Amount</button><button className={metric === "qty" ? "selected" : ""} onClick={() => setMetric("qty")}>Qty</button></div></div>
         <div className="filter-group"><label htmlFor="month-filter">Month</label><select id="month-filter" value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)}>{availableMonths.map((month) => <option key={month} value={month}>{new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(new Date(`${month}-01T00:00:00Z`))}</option>)}</select></div>
         <div className="filter-group"><label htmlFor="brand-filter">Brand</label><select id="brand-filter" value={selectedBrand} onChange={(event) => chooseBrand(event.target.value)}><option value="ALL">ALL BRANDS</option>{data.brands.map((row) => <option key={row.brand} value={row.brand}>{row.brand}</option>)}</select></div>
-        <div className="filter-group shop-filter"><span className="filter-label">สาขา</span><details className="shop-multiselect"><summary><span>{selectedShops.length === 0 ? "ทุกสาขาที่มี Target หรือยอดขาย" : `${selectedShops.length} สาขาที่เลือก`}</span><b aria-hidden="true">⌄</b></summary><div className="shop-menu"><label className="shop-option all-shops"><input type="checkbox" checked={selectedShops.length === 0} onChange={() => setSelectedShops([])} /><span>ทุกสาขาที่มี Target หรือยอดขาย</span></label><div className="shop-option-list">{shopOptions.map(([code, shop]) => <label className="shop-option" key={code}><input type="checkbox" checked={selectedShops.includes(code)} onChange={() => toggleShop(code)} /><span>{shop}</span></label>)}</div></div></details></div>
+        <div className="filter-group shop-filter"><span className="filter-label">สาขา</span><details className="shop-multiselect"><summary><span>{selectedShops.length === 0 ? "ทุกสาขาที่มี Target หรือยอดขาย" : `${selectedShops.length} สาขาที่เลือก`}</span><b aria-hidden="true">⌄</b></summary><div className="shop-menu"><label className="shop-option all-shops"><input type="checkbox" checked={selectedShops.length === 0} onChange={() => setSelectedShops([])} /><span>ทุกสาขาที่มี Target หรือยอดขาย</span></label><div className="shop-option-list">{(workspacePage === "branch-brand" ? branchOptions : shopOptions).map(([code, shop]) => <label className="shop-option" key={code}><input type="checkbox" checked={selectedShops.includes(code)} onChange={() => toggleShop(code)} /><span>{shop}</span></label>)}</div></div></details></div>
         <div className="filter-group performance-filter"><span className="filter-label">Performance</span><div className="segmented performance-segmented"><button className={viewMode === "mtd" ? "selected" : ""} onClick={() => setViewMode("mtd")}>MTD</button><button className={viewMode === "achieve" ? "selected" : ""} onClick={() => setViewMode("achieve")}>Achieve TD</button><button className={viewMode === "runrate" ? "selected" : ""} onClick={() => setViewMode("runrate")}>Run Rate</button><button className={viewMode === "day" ? "selected" : ""} onClick={() => setViewMode("day")}>Daily</button></div></div>
         <div className="filter-group"><label htmlFor="date-filter">วันที่ขาย</label><input id="date-filter" type="date" min={`${monthPrefix}-01`} max={data.latest} value={formatDate(selectedDay)} onChange={(event) => selectDashboardDate(event.target.value)} /></div>
       </section>
 
-      <section className="context-line shell"><span>{metricLabel}</span><b>{selectedBrand === "ALL" ? "ALL BRANDS" : selectedBrand}</b><b>{shopName}</b><b>{data.hasMonthSales === false ? `เป้าเต็มเดือน ${data.month}` : `${modeCopy.title} ณ ${thaiDate(selectedDay)}`}</b></section>
+      <section className="context-line shell"><span>{metricLabel}</span><b>{selectedBrand === "ALL" ? "ALL BRANDS" : selectedBrand}</b><b>{shopName}</b><b>{data.hasMonthSales === false ? `เป้าเต็มเดือน ${data.month}` : `${modeCopy.title} ณ ${thaiDate(selectedDay)}`}</b><b>{sourceStatus === "live" && data.hasMonthSales !== false ? `ข้อมูลขายถึง ${thaiDate(latestDay)}` : sourceStatus === "loading" ? "กำลังโหลดข้อมูลขาย" : "ตรวจสถานะข้อมูลก่อนใช้รายงาน"}</b></section>
 
       {data.targetSource && <section className="target-month-summary shell" aria-label="เป้าประจำเดือน">
         <div><strong>{selectedBrand === "ALL" ? "Target Device" : `Target Device by Brand · ${selectedBrand}`} · {data.month}</strong><span>{shopName} · เป้าเต็มเดือน</span></div>
@@ -1125,6 +1172,7 @@ export default function Home() {
           <div><span className="section-number">EXECUTIVE</span><h2 id="executive-overview-title">BMAV Brand Executive Overview</h2><p>ภาพรวมทุก Brand • {metricLabel} • {modeCopy.title} ณ {thaiDate(selectedDay)} • {shopName} • Insight สร้างอัตโนมัติตามตัวกรอง</p></div>
           <button className={`capture-view-button ${modelTableCapture === "executive-overview" ? "active" : ""}`} type="button" aria-pressed={modelTableCapture === "executive-overview"} onClick={() => toggleModelCapture("executive-overview", "executive-overview-title")}><span aria-hidden="true">{modelTableCapture === "executive-overview" ? "×" : "▣"}</span>{modelTableCapture === "executive-overview" ? "ออกจาก Capture" : "Capture Board"}</button>
         </header>
+        <div className="comparison-context"><span>{unit} · {shopName} · เป้าถึงวันและเป้าเต็มเดือนเป็นคนละฐาน</span>{sortPicker(`เรียงแบรนด์ (${unit})`)}</div>
         <div className="executive-summary-strip">
           <article><span>Brand ที่ประเมิน</span><strong>{executiveOverview.analysis.totalBrands}</strong><small>มี Target {executiveOverview.analysis.targetBrands} Brand</small></article>
           <article className="achieved"><span>Target Achieved</span><strong>{percentageOf(executiveOverview.analysis.achieved.length, executiveOverview.analysis.targetBrands).toFixed(1)}%</strong><small>{executiveOverview.analysis.achieved.length} Brand ≥ 100%</small></article>
@@ -1134,15 +1182,15 @@ export default function Home() {
         <div className="executive-overview-layout">
           <div className="executive-brand-table-wrap">
             <table className="executive-brand-table">
-              <thead><tr><th>Brand</th><th>{modeCopy.target}</th><th>{modeCopy.actual}</th><th>%Ach</th><th>Gap</th><th title={`เทียบ ${previousMonthName} ตามช่วงวันที่และมุมมองที่เลือก`}>MoM</th><th>WoW {metric === "net" ? "Net" : "Qty"}</th><th>Active Shop</th></tr></thead>
-              <tbody>{executiveOverview.rows.map((row) => <tr key={row.brand}>
+              <thead><tr><th>Brand</th><th>{modeCopy.target}</th><th>{modeCopy.actual}</th><th>{viewMode === "mtd" || viewMode === "achieve" ? "% เทียบเป้าถึงวัน" : "% เทียบเป้าที่แสดง"}</th><th>Gap</th><th title={`เทียบ ${previousMonthName} ตามช่วงวันที่และมุมมองที่เลือก`}>MoM · Δ และ %</th><th>WoW · Δ และ %</th><th>Active Shop</th></tr></thead>
+              <tbody>{executiveOrder.map((row) => <tr key={row.brand}>
                 <th><i style={{ background: brandColors[row.brand] ?? "#64748b" }} /><strong>{row.brand}</strong></th>
                 <td>{row.hasTarget ? tableValue(row.target) : <span className="executive-no-target">No Target</span>}</td>
                 <td><b>{tableValue(row.actual)}</b></td>
                 <td><span className={`executive-achievement ${row.achievement == null ? "flat" : comparisonTone(row.achievement - 100)}`}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</span></td>
                 <td className={row.hasTarget ? comparisonTone(row.actual - row.target) : "flat"}>{row.hasTarget ? signedInteger(row.actual - row.target) : "—"}</td>
-                <td><span className={`mom-value ${momTone(row.actual, row.previous)}`}>{momLabel(row.actual, row.previous)}</span></td>
-                <td><span className={`all-brand-wow-rate ${comparisonTone(row.wow)}`}>{wowRateLabel(row.wow)}</span></td>
+                <td><small>{signedInteger(row.actual-row.previous)}</small> <span className={`mom-value ${momTone(row.actual, row.previous)}`}>{momLabel(row.actual, row.previous)}</span></td>
+                <td><small>{weekAvailable && executiveWeekDelta.has(row.brand) ? signedInteger(row.weekActual) : "—"}</small> <span className={`all-brand-wow-rate ${comparisonTone(row.wow)}`}>{wowRateLabel(row.wow)}</span></td>
                 <td>{row.activeShops}/{row.totalShops}</td>
               </tr>)}</tbody>
               <tfoot><tr><th>BMAV Total</th><td>{tableValue(executiveOverview.totals.target)}</td><td>{tableValue(executiveOverview.totals.actual)}</td><td>{executiveOverview.totals.target > 0 ? `${((executiveOverview.totals.actual / executiveOverview.totals.target) * 100).toFixed(1)}%` : "—"}</td><td className={comparisonTone(executiveOverview.totals.actual - executiveOverview.totals.target)}>{signedInteger(executiveOverview.totals.actual - executiveOverview.totals.target)}</td><td><span className={`mom-value ${momTone(executiveOverview.totals.actual, executiveOverview.totals.previous)}`}>{momLabel(executiveOverview.totals.actual, executiveOverview.totals.previous)}</span></td><td>{wowRateLabel(metric === "net" ? allBrandWow.totals.netRate : allBrandWow.totals.qtyRate)}</td><td>{executiveOverview.shopRows.length} Shop</td></tr></tfoot>
@@ -1474,48 +1522,53 @@ export default function Home() {
       </section>}
       {workspacePage === "branch-brand" && <section className="section shell workspace-mom" aria-labelledby="branch-brand-title">
         <div className="section-heading">
-          <div><h2 id="branch-brand-title">MoM / WoW รายสาขา</h2><p>{metricLabel} ({unit}) · NEW = มียอดจากฐาน 0</p></div>
+          <div><h2 id="branch-brand-title">MoM / WoW · {byShop ? `รายสาขา | ${selectedBrand}` : "รายแบรนด์"}</h2><p>{metricLabel} ({unit}) · {shopName} · NEW = มียอดจากฐาน 0</p></div>
         </div>
-        <ShopBrandMonitor data={data} brand={selectedBrand} shops={selectedShops} cutoff={formatDate(selectedDay)} live={sourceStatus === "live"} onBrand={chooseBrand} onShops={setSelectedShops} />
-        <p>กดชื่อแบรนด์ในตารางเพื่อดู MoM / WoW แยกรุ่นย่อย</p>
+        <div className="comparison-context"><span>{byShop ? "กดชื่อสาขาเพื่อดูรุ่นย่อยของแบรนด์นี้" : "เลือกสาขาด้านบนเพื่อดูทุกแบรนด์ของสาขานั้น หรือเลือกแบรนด์เดียวเพื่อเทียบรายสาขา · กดชื่อแบรนด์เพื่อดูรุ่นย่อย"}<br/><small>ไม่มีเป้า = ไม่มีเป้าของหน่วยที่เลือก · ไม่มียอด = ยอดสะสมช่วงที่เทียบเป็น 0 · — = ข้อมูลไม่พอหรือไม่มีฐาน</small></span>{sortPicker(`เรียงตาราง (${unit})`)}</div>
         {branchOptions.length && branchBrandRows.length ? <div className="shop-table-wrap"><table className="mom-shop-table branch-brand-table" aria-labelledby="branch-brand-title">
           <thead>
-            <tr><th rowSpan={2} scope="col">แบรนด์ / รุ่นย่อย</th>
+            <tr><th rowSpan={2} scope="col">{byShop ? "สาขา / รุ่นย่อย" : "แบรนด์ / รุ่นย่อย"}</th>
               <th colSpan={4} scope="colgroup">MoM <small>1–{report.matchedDays} {previousMonthName} เทียบ 1–{report.matchedDays} {shortMonth}</small></th>
               <th colSpan={4} scope="colgroup">WoW <small>{shortDateRange(wow.period.baseStart, wow.period.baseEnd)} เทียบ {shortDateRange(wow.period.currentStart, wow.period.currentEnd)}</small></th>
             </tr>
             <tr>{["เดือนก่อน", "เดือนนี้", "ผลต่าง", "%MoM", "สัปดาห์ก่อน", "สัปดาห์นี้", "ผลต่าง", "%WoW"].map((label, index) => <th scope="col" key={index}>{label}</th>)}</tr>
           </thead>
           {branchBrandRows.map(row => {
-            const expanded = expandedBranchBrand === row.brand;
-            return <tbody key={row.brand}>
+            const expanded = expandedBranchBrand === row.id;
+            return <tbody key={row.id}>
               <tr>
                 <th scope="row"><button type="button" className="branch-brand-toggle" aria-expanded={expanded}
-                  onClick={() => { setExpandedBranchBrand(expanded ? null : row.brand); setBranchModelQuery(""); }}>
-                  <span aria-hidden="true">{expanded ? "−" : "+"}</span> {row.brand}
-                </button></th>
-                {branchComparisonCells(row.monthBase, row.monthActual, data.hasMonthSales !== false)}
-                {branchComparisonCells(row.weekBase, row.weekActual, wow.period.currentDays > 0)}
+                  onClick={() => { setExpandedBranchBrand(expanded ? null : row.id); setBranchModelQuery(""); setModelDirection("all"); }}>
+                  <span aria-hidden="true">{expanded ? "−" : "+"}</span> {row.label}
+                </button>{!row.hasTarget && <small>ไม่มีเป้า</small>}{row.noSales && <small>ไม่มียอด</small>}</th>
+                {branchComparisonCells(row.monthBase, row.monthActual, monthAvailable)}
+                {branchComparisonCells(row.weekBase, row.weekActual, weekAvailable)}
               </tr>
               {expanded && <tr className="branch-model-tools"><td colSpan={9}>
                 <div className="branch-view-controls"><label>ค้นหารุ่นย่อยของ {row.brand}
                   <input type="search" value={branchModelQuery} onChange={event => setBranchModelQuery(event.target.value)} placeholder="เช่น A08 4/64GB" />
-                </label></div>
+                </label>
+                  <label>ช่วงจัดอันดับ<select aria-label="ช่วงจัดอันดับรุ่นย่อย" value={modelCompare} onChange={e=>setModelCompare(e.target.value === "wow" ? "wow" : "mom")}><option value="mom">MoM</option><option value="wow">WoW</option></select></label>
+                  <label>ดูรุ่นย่อย<select aria-label="กรองแนวโน้มรุ่นย่อย" value={comparisonModelAvailable ? modelDirection : "all"} disabled={!comparisonModelAvailable} onChange={e=>setModelDirection(e.target.value)}><option value="all">ทั้งหมด</option><option value="down">รุ่นฉุดยอด</option><option value="up">รุ่นโต</option></select></label>
+                </div>
                 {(!modelMonthAvailable || !modelWeekAvailable) && <p>— หมายถึงข้อมูลรายรุ่นไม่ครอบคลุมช่วงเปรียบเทียบ</p>}
                 {!branchModelRows.length && <p role="status">ไม่พบข้อมูลรุ่นย่อยตามตัวเลือก</p>}
               </td></tr>}
               {expanded && branchModelRows.map(model => <tr className="branch-model-row" key={model.brand}>
                 <th scope="row">{model.brand}</th>
-                {branchComparisonCells(model.monthBase, model.monthActual, modelMonthAvailable)}
-                {branchComparisonCells(model.weekBase, model.weekActual, modelWeekAvailable)}
+                {branchComparisonCells(model.monthBase, model.monthActual, modelMonthAvailable, model.monthOther)}
+                {branchComparisonCells(model.weekBase, model.weekActual, modelWeekAvailable, model.weekOther)}
               </tr>)}
             </tbody>;
           })}
-          <tfoot><tr><th scope="row">{allBranches ? "รวมทุกสาขา" : "รวมสาขาที่เลือก"}</th>
-            {branchComparisonCells(branchBrandTotal.monthBase, branchBrandTotal.monthActual, data.hasMonthSales !== false)}
-            {branchComparisonCells(branchBrandTotal.weekBase, branchBrandTotal.weekActual, wow.period.currentDays > 0)}
+          <tfoot><tr><th scope="row">{allBranches ? "รวมทุกสาขา" : "รวมสาขาที่เลือก"}{byShop ? ` · ${selectedBrand}` : ""}</th>
+            {branchComparisonCells(branchBrandTotal.monthBase, branchBrandTotal.monthActual, monthAvailable)}
+            {branchComparisonCells(branchBrandTotal.weekBase, branchBrandTotal.weekActual, weekAvailable)}
           </tr></tfoot>
         </table></div> : <p role="status">ไม่พบข้อมูลตามตัวเลือก</p>}
+        <details className="comparison-stock"><summary>ดู Stock · Target · Sales เพิ่มเติม</summary>
+        <ShopBrandMonitor data={data} brand={selectedBrand} shops={selectedShops} cutoff={formatDate(selectedDay)} live={sourceStatus === "live"} onBrand={chooseBrand} onShops={setSelectedShops} />
+        </details>
       </section>}
       {workspacePage === "mom" && <section className="section shell workspace-mom">
         <h2>MoM</h2>
