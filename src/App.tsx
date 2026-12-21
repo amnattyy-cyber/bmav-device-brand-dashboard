@@ -9,7 +9,7 @@ import { dashboardForMonth, dashboardMonths, fallbackData, loadGoogleSheetData, 
 import { focusPeriod, selectedDayFromDate, type FocusView } from "./focus-period";
 import { clampModelSalesDateRange, hasComparedWeekSales, modelSaleKey, modelShopInsight, summarizeModelSales } from "./model-sales";
 import { focusModels, focusSalesKey, focusStockKey, sortFocusBySales } from "./stock-data";
-import { buildShopBrandWowMatrix, formatMatrixDiff } from "./shop-brand-wow-matrix";
+import { buildShopBrandWowMatrix, formatMatrixDiff, isExcludedMatrixShop } from "./shop-brand-wow-matrix";
 import { comparableWeekPeriod, previousWeekId, shortDateRange, weekDataStatus, weekIndexForDate, weekRanges, wowChangeRate } from "./wow-periods";
 
 type Metric = "net" | "qty";
@@ -526,7 +526,7 @@ export default function Home() {
     const shopsByCode = new Map<string, string>();
     data.shops.forEach((row) => shopsByCode.set(row.code, row.shop));
     data.sales.forEach((row) => shopsByCode.set(row.code, row.shop || shopsByCode.get(row.code) || row.code));
-    const shops = [...shopsByCode.entries()].filter(([code]) => selectedShops.length === 0 || selectedShops.includes(code));
+    const shops = [...shopsByCode.entries()].filter(([code, shop]) => !isExcludedMatrixShop(code, shop) && (selectedShops.length === 0 || selectedShops.includes(code)));
     const areaName = selectedShops.length === 0 ? `${data.area} (Area)` : `รวม ${shops.length} สาขาที่เลือก`;
     return { range, period, previousWeek: previousWeekId(range.id), ...buildShopBrandWowMatrix(data.sales, shops, period, shopWowMatrixMetric, areaName) };
   }, [data.area, data.latest, data.sales, data.shops, selectedShops, selectedWeek, shopWowMatrixMetric]);

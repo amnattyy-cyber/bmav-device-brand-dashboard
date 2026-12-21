@@ -52,3 +52,13 @@ test("Net mode uses Net Amount and short signed labels", () => {
   assert.equal(formatMatrixDiff(0, "qty"), "0");
   assert.equal(formatMatrixDiff(13, "qty"), "+13");
 });
+
+test("U Chu Liang Building is left out of the table and the Area row", async () => {
+  const { isExcludedMatrixShop } = await import(moduleUrl);
+  const extra = [...sales, sale("2026-12-15", "80101347", "IPHONE", 2)];
+  const matrix = buildShopBrandWowMatrix(extra, [...shops, ["80101347", "True Shop U Chu Liang Building"]], period, "qty", "Area");
+  assert.equal(matrix.rows.some((row) => row.code === "80101347"), false);
+  assert.equal(matrix.area.current, 8);
+  assert.equal(isExcludedMatrixShop("99999999", "True Shop U Chu Liang Building"), true);
+  assert.equal(isExcludedMatrixShop("80101349", "True Shop Silom Complex"), false);
+});

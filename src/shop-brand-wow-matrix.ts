@@ -20,6 +20,12 @@ export type ShopBrandWowMatrix = {
   area: MatrixRow;
 };
 
+// Shops Natty asked to leave out of this table (21 Dec 2026): True Shop U Chu Liang Building.
+const excludedShopCodes = new Set(["80101347"]);
+export function isExcludedMatrixShop(code: string, shop: string) {
+  return excludedShopCodes.has(code) || /u\s*chu\s*liang/i.test(shop);
+}
+
 const inRange = (date: string, start: string, end: string | null) => end != null && date >= start && date <= end;
 
 export function matrixRate(current: number, previous: number) {
@@ -55,7 +61,9 @@ export function buildShopBrandWowMatrix(
   metric: MatrixMetric,
   areaName: string,
 ): ShopBrandWowMatrix {
-  const rowsByCode = new Map<string, MatrixRow>(shops.map(([code, shop]) => [code, emptyRow(code, shop)]));
+  const rowsByCode = new Map<string, MatrixRow>(shops
+    .filter(([code, shop]) => !isExcludedMatrixShop(code, shop))
+    .map(([code, shop]) => [code, emptyRow(code, shop)]));
   const area = emptyRow("AREA", areaName);
 
   sales.forEach((sale) => {
