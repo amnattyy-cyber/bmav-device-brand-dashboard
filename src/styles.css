@@ -465,3 +465,41 @@ main.capture-shop-brand-matrix .shop-brand-matrix-wrap { overflow: visible; }
 main.capture-shop-brand-matrix .shop-brand-matrix-table th, main.capture-shop-brand-matrix .shop-brand-matrix-table td { height: 38px; font-size: 13px; }
 @media (max-width: 1100px) { .shop-brand-matrix-table { min-width: 940px !important; } }
 @media (max-width: 700px) { .shop-brand-matrix-heading { flex-direction: column; align-items: stretch; } .shop-brand-matrix-actions { justify-content: flex-start; } .shop-brand-matrix-table th, .shop-brand-matrix-table td { padding: 5px 7px; font-size: 11px; } }
+
+/* Daily focus plan 21–31 Dec */
+main[data-workspace-page="daily-plan"]>[data-workspace~="daily-plan"]{display:revert!important}
+main[data-workspace-page="daily-plan"] .month-tabs,main[data-workspace-page="daily-plan"] .filter-dock{display:none!important}
+.daily-plan-section{background:#fff;border-radius:16px;padding:22px 24px;margin-bottom:24px;box-shadow:0 1px 3px #17253d14}
+.daily-plan-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:flex-end}
+.daily-plan-heading h2{margin:6px 0}.daily-plan-heading p{margin:0;color:#637087;font-size:13px;line-height:1.6;max-width:760px}
+.daily-plan-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.daily-plan-controls label{display:grid;gap:4px;font-size:12px;color:#637087;font-weight:600}
+.daily-plan-controls select{padding:8px 10px;border:1px solid #c9d3e3;border-radius:8px;background:#fff;font-size:14px;min-width:220px}
+.daily-plan-controls .segmented{display:flex;border:1px solid #c9d3e3;border-radius:8px;overflow:hidden}
+.daily-plan-controls .segmented button{border:0;background:#fff;padding:8px 12px;font-size:13px;color:#43506a;cursor:pointer}
+.daily-plan-controls .segmented button.selected{background:#1f3a68;color:#fff}
+.daily-plan-basis{font-size:12.5px;color:#43506a;background:#eef3fc;border-radius:8px;padding:8px 12px;margin:14px 0}
+.daily-plan-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.daily-plan-cards article{border:1px solid #e3e7ef;border-top:4px solid var(--plan-color);border-radius:12px;padding:12px 14px;background:#fbfcfe}
+.daily-plan-cards header{display:grid;gap:2px;margin-bottom:10px}.daily-plan-cards header b{font-size:16px;color:var(--plan-color)}.daily-plan-cards header small{font-size:11.5px;color:#758197}
+.daily-plan-cards .plan-days{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.daily-plan-cards .plan-days span{background:#fff;border:1px solid #e3e7ef;border-radius:8px;padding:6px 8px;display:grid;gap:2px}
+.daily-plan-cards .plan-days small{font-size:10.5px;color:#758197;line-height:1.3}.daily-plan-cards .plan-days strong{font-size:15.5px;color:#17253d;white-space:nowrap}
+.daily-plan-cards dl{margin:0;display:grid;gap:5px}.daily-plan-cards dl div{display:flex;justify-content:space-between;gap:6px;font-size:12px}
+.daily-plan-cards dt{color:#637087}.daily-plan-cards dd{margin:0;font-weight:700;color:#17253d;text-align:right}.daily-plan-cards dd em{font-style:normal;margin-left:4px}
+.daily-plan-table-wrap{overflow-x:auto;margin-bottom:16px}
+.daily-plan-table{table-layout:fixed!important;width:100%!important;min-width:1150px!important;border-collapse:collapse;font-size:12.5px}
+.daily-plan-table col{width:auto}.daily-plan-table col.dp-date{width:82px}.daily-plan-table col.dp-type{width:110px}.daily-plan-table col.dp-shop{width:190px}
+.daily-plan-table th,.daily-plan-table td{width:auto!important;min-width:0!important;padding:5px 6px;border-bottom:1px solid #edf0f5;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none;letter-spacing:0}
+.daily-plan-table thead th{background:#1f3a68;color:#fff;font-weight:700;text-align:center;border-bottom:1px solid #2d4b7e}
+.daily-plan-table thead th.dp-group{box-shadow:inset 0 -4px 0 var(--plan-color)}
+.daily-plan-table tbody th,.daily-plan-table tfoot th{text-align:left;color:#17253d;font-weight:700}
+.daily-plan-table td.dp-type-cell{text-align:left;color:#637087}
+.daily-plan-table tr.dp-weekend{background:#fff7e8}
+.daily-plan-table tfoot tr,.daily-plan-table tr.dp-area{background:#eef3fc;font-weight:700}
+.daily-plan-shops tbody tr{cursor:pointer}.daily-plan-shops tbody tr:hover{background:#f6f8fc}.daily-plan-shops tr.dp-selected{outline:2px solid #753ce8;outline-offset:-2px}
+.daily-plan-table .growth,.daily-plan-cards .growth{color:#15803d}.daily-plan-table .near,.daily-plan-cards .near{color:#b45309}.daily-plan-table .decline,.daily-plan-cards .decline{color:#c62828}.daily-plan-cards .flat{color:#758197}
+.daily-plan-subtitle{font-size:15px;margin:18px 0 8px;color:#17253d}
+.daily-plan-note{font-size:12px;color:#758197;line-height:1.6;margin:0}
+@media(max-width:1250px){.daily-plan-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.daily-plan-cards{grid-template-columns:1fr}.daily-plan-section{padding:14px}}

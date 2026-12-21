@@ -1,4 +1,5 @@
 import ShopBrandMonitor from "./ShopBrandMonitor";
+import DailyPlan from "./DailyPlan";
 "use client";
 
 import { PerformanceBreakdown } from "./PerformanceBreakdown";
@@ -974,7 +975,7 @@ export default function Home() {
     <button className={`capture-view-button ${modelTableCapture === capture ? "active" : ""}`} type="button" aria-pressed={modelTableCapture === capture} onClick={() => toggleModelCapture(capture, targetId)}><span aria-hidden="true">{modelTableCapture === capture ? "×" : "▣"}</span>{modelTableCapture === capture ? "ออกจาก Capture" : "Capture Table"}</button>
   );
 
-  const workspaceItems = [["overview","ภาพรวม"],["wow","WoW"],["mom","MoM"],["branch-brand","สาขา × แบรนด์"],["product","By Product"],["focus","Focus entry Model"],["staff","Staff Ranking"]];
+  const workspaceItems = [["overview","ภาพรวม"],["daily-plan","เป้ารายวัน 21–31 ธ.ค."],["wow","WoW"],["mom","MoM"],["branch-brand","สาขา × แบรนด์"],["product","By Product"],["focus","Focus entry Model"],["staff","Staff Ranking"]];
   const sortPicker = (label: string) => <label className="comparison-sort">{label}<select aria-label={label} value={comparisonSort} onChange={e=>setComparisonSort(e.target.value)}><option value="actual">ยอดปัจจุบัน สูงก่อน</option><option value="mom-down">MoM · ลดมากสุด</option><option value="mom-up">MoM · เพิ่มมากสุด</option><option value="wow-down">WoW · ลดมากสุด</option><option value="wow-up">WoW · เพิ่มมากสุด</option></select></label>;
   const workspaceTitle = workspaceItems.find(([id])=>id===workspacePage)?.[1] ?? "ภาพรวม";
   const unavailable = workspacePage === "staff" || (workspacePage === "product" && productPage !== "Device");
@@ -1154,6 +1155,7 @@ export default function Home() {
       <header className="workspace-header shell"><div><small>BMAV CENTRAL / PERFORMANCE</small><h1>{workspaceTitle}</h1><p>{data.month} · Device Performance · {shopName}</p></div><span className={`source-badge ${sourceStatus}`}>{sourceStatus==="live"?"LIVE":sourceStatus==="loading"?"กำลังโหลด":"ข้อมูลสำรอง"}</span></header>
       {(workspacePage==="product"||workspacePage==="staff")&&<div className="workspace-product-tabs shell">{["Device","GIA","Postpay","TOL"].map(p=><button key={p} className={productPage===p?"active":""} onClick={()=>setProductPage(p)}>{p}</button>)}</div>}
       {unavailable&&<section className="workspace-empty shell"><h2>{workspacePage==="staff"?"Staff Ranking":productPage}</h2><p>ยังไม่ได้เชื่อมข้อมูล{workspacePage==="staff"?"รายพนักงาน":productPage}กับ Dashboard นี้</p><p>เมื่อมีข้อมูลจริงจะแสดงยอดขาย เป้าหมาย อันดับ และบทสรุปตามตัวกรอง โดยไม่ใช้ข้อมูลสาธิต</p></section>}
+      {workspacePage==="daily-plan"&&<DailyPlan data={sourceData} />}
       <nav className="month-tabs shell" aria-label="เลือกเดือน Dashboard">
         <span className="month-tabs-label">PERFORMANCE · 2026</span>
         <div className="month-tabs-buttons">
