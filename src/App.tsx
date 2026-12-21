@@ -1285,6 +1285,7 @@ export default function Home() {
         </div>
         <div className="shop-brand-matrix-wrap">
           <table className="shop-brand-matrix-table">
+            <colgroup><col className="matrix-shop-col" /><col span={4} className="matrix-total-col" />{shopWowMatrix.brands.map((brand) => <col key={brand} />)}</colgroup>
             <thead><tr><th>สาขา</th><th>{shopWowMatrix.previousWeek.replace("Week ", "WK")}</th><th>{shopWowMatrix.range.id.replace("Week ", "WK")}</th><th>+/-</th><th>%chg</th>{shopWowMatrix.brands.map((brand) => <th key={brand} className="brand-head" style={{ "--matrix-brand": brandColors[brand] ?? "#94a3b8" } as React.CSSProperties}>{brand}</th>)}</tr></thead>
             <tbody>
               <tr className="matrix-area-row"><th>{shopWowMatrix.area.shop}</th><td>{formatMatrixValue(shopWowMatrix.area.previous, shopWowMatrix.metric)}</td><td>{formatMatrixValue(shopWowMatrix.area.current, shopWowMatrix.metric)}</td><td className={comparisonTone(shopWowMatrix.area.diff)}>{formatMatrixDiff(shopWowMatrix.area.diff, shopWowMatrix.metric)}</td><td className={comparisonTone(shopWowMatrix.area.rate)}>{wowRateLabel(shopWowMatrix.area.rate)}</td>{shopWowMatrix.brands.map((brand) => { const diff = shopWowMatrix.area.brands[brand]?.diff ?? 0; return <td key={brand} className={comparisonTone(diff)}>{formatMatrixDiff(diff, shopWowMatrix.metric)}</td>; })}</tr>
