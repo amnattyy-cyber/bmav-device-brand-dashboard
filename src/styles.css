@@ -407,3 +407,34 @@ main[data-workspace-page="branch-brand"] .filter-group:has(#brand-filter){displa
 .monitor-action{margin-top:14px;padding:12px 14px;border:1px solid #f1d38a;border-radius:12px;background:#fffaf0}.monitor-action h4{margin:0 0 6px;font-size:15px}.monitor-action h5{margin:10px 0 3px;font-size:13px}.monitor-action p{margin:3px 0;font-size:13px}.monitor-action ul,.monitor-action ol{margin:0;padding-left:20px;font-size:13px;line-height:1.55}.monitor-action small{display:block;margin-top:8px;color:#64748b}
 .monitor-hot th:first-child{min-width:150px;white-space:normal}.monitor-hot td:last-child{text-align:left;white-space:nowrap}
 .monitor-rev{margin-top:14px;padding-top:10px;border-top:1px dashed #e5c76b}.monitor-rev h4{margin:0 0 6px;font-size:15px}
+
+/* Keep amount and rate readable at meeting and capture widths. */
+.executive-overview-section { container-type: inline-size; container-name: executive-board; }
+.executive-overview-layout { grid-template-columns: minmax(0, 2.4fr) minmax(275px, 1fr); }
+.executive-brand-table-wrap { overflow-x: auto; }
+.executive-brand-table { min-width: 720px; }
+.executive-brand-table thead th {
+  white-space: normal; line-height: 1.25; overflow-wrap: anywhere;
+}
+.executive-brand-table thead th:first-child { width: 13%; }
+.executive-brand-table thead th:nth-child(2),
+.executive-brand-table thead th:nth-child(3) { width: 15%; }
+.executive-brand-table thead th:nth-child(4),
+.executive-brand-table thead th:nth-child(8) { width: 9%; }
+.executive-brand-table thead th:nth-child(5),
+.executive-brand-table thead th:nth-child(6),
+.executive-brand-table thead th:nth-child(7) { width: 13%; }
+.executive-brand-table tbody td:nth-child(6),
+.executive-brand-table tbody td:nth-child(7) { padding-block: 4px; }
+.executive-brand-table tbody td:nth-child(6) > small,
+.executive-brand-table tbody td:nth-child(7) > small {
+  display: block; margin: 0 0 3px; font-size: 10px; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.executive-brand-table :is(td:nth-child(6), td:nth-child(7)) :is(.mom-value, .all-brand-wow-rate) {
+  min-width: 0; max-width: 100%; padding: 2px 6px; line-height: 1.15;
+}
+@container executive-board (max-width: 1040px) {
+  .executive-overview-layout { grid-template-columns: minmax(0, 1fr); }
+  .executive-insight-column { margin-top: 8px; }
+}
