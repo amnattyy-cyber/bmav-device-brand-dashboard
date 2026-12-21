@@ -9,13 +9,14 @@ import { dashboardForMonth, dashboardMonths, fallbackData, loadGoogleSheetData, 
 import { focusPeriod, selectedDayFromDate, type FocusView } from "./focus-period";
 import { clampModelSalesDateRange, hasComparedWeekSales, modelSaleKey, modelShopInsight, summarizeModelSales } from "./model-sales";
 import { focusModels, focusSalesKey, focusStockKey, sortFocusBySales } from "./stock-data";
+import { buildShopBrandWowMatrix, formatMatrixDiff } from "./shop-brand-wow-matrix";
 import { comparableWeekPeriod, previousWeekId, shortDateRange, weekDataStatus, weekIndexForDate, weekRanges, wowChangeRate } from "./wow-periods";
 
 type Metric = "net" | "qty";
 type ViewMode = "day" | "mtd" | "achieve" | "runrate";
 type MatrixRanking = "rank" | "achieve" | "runrate";
 type SourceStatus = "loading" | "live" | "fallback";
-type ModelTableCapture = "executive-overview" | "focus-models" | "focus-trend" | "focus-shops" | "focus-stock" | "overview" | "shop-wow" | "branch" | "top-models" | "daily-sales" | null;
+type ModelTableCapture = "executive-overview" | "focus-models" | "focus-trend" | "focus-shops" | "focus-stock" | "overview" | "shop-wow" | "branch" | "top-models" | "daily-sales" | "shop-brand-matrix" | null;
 type WeekSnapshot = { net: number; qty: number };
 type ViewMetrics = {
   monthlyTarget: number;
@@ -46,6 +47,7 @@ const wowRateLabel = (value: number | null) => value == null ? "—" : signed(va
 const wowRateTone = (value: number | null) => value == null ? "neutral" : value >= 0 ? "positive" : "negative";
 const comparisonTone = (value: number | null) => value == null || value === 0 ? "flat" : value > 0 ? "growth" : "decline";
 const signedInteger = (value: number) => `${value > 0 ? "+" : ""}${integer.format(value)}`;
+const formatMatrixValue = (value: number, metric: Metric) => metric === "qty" ? integer.format(value) : compactChart(value);
 const percentageOf = (count: number, total: number) => total > 0 ? (count / total) * 100 : 0;
 const salesSnapshot = (sales: DailySale[], start: string, end: string | null): WeekSnapshot => {
   if (!end) return { net: 0, qty: 0 };
@@ -123,6 +125,7 @@ export default function Home() {
   const [brandWowSort, setBrandWowSort] = useState<Metric>("net");
   const [shopBrandWowBrand, setShopBrandWowBrand] = useState("IPHONE");
   const [shopBrandWowSort, setShopBrandWowSort] = useState<Metric>("net");
+  const [shopWowMatrixMetric, setShopWowMatrixMetric] = useState<Metric>("qty");
   const [modelBrand, setModelBrand] = useState("SAMSUNG");
   const [modelQuery, setModelQuery] = useState("");
   const [selectedModelKeys, setSelectedModelKeys] = useState<string[]>([]);
@@ -516,6 +519,17 @@ export default function Home() {
       },
     };
   }, [data.brands, data.latest, data.sales, data.shops, daysInMonth, selectedShops, selectedWeek, shopBrandWowBrand, shopBrandWowSort]);
+
+  const shopWowMatrix = useMemo(() => {
+    const range = weekRanges[selectedWeek];
+    const period = comparableWeekPeriod(range, data.latest);
+    const shopsByCode = new Map<string, string>();
+    data.shops.forEach((row) => shopsByCode.set(row.code, row.shop));
+    data.sales.forEach((row) => shopsByCode.set(row.code, row.shop || shopsByCode.get(row.code) || row.code));
+    const shops = [...shopsByCode.entries()].filter(([code]) => selectedShops.length === 0 || selectedShops.includes(code));
+    const areaName = selectedShops.length === 0 ? `${data.area} (Area)` : `รวม ${shops.length} สาขาที่เลือก`;
+    return { range, period, previousWeek: previousWeekId(range.id), ...buildShopBrandWowMatrix(data.sales, shops, period, shopWowMatrixMetric, areaName) };
+  }, [data.area, data.latest, data.sales, data.shops, selectedShops, selectedWeek, shopWowMatrixMetric]);
 
   const shopWow = useMemo(() => {
     const range = weekRanges[selectedWeek];
@@ -1262,6 +1276,23 @@ export default function Home() {
             <tfoot><tr><th>Grand Total</th><td>{integer.format(allBrandWow.totals.previous.qty)}</td><td>{integer.format(allBrandWow.totals.current.qty)}</td><td className={`wow-diff ${comparisonTone(allBrandWow.totals.diffQty)}`}>{signedInteger(allBrandWow.totals.diffQty)}</td><td><span className={`all-brand-wow-rate ${comparisonTone(allBrandWow.totals.qtyRate)}`}>{wowRateLabel(allBrandWow.totals.qtyRate)}</span></td><td>{integer.format(allBrandWow.totals.previous.net)}</td><td>{integer.format(allBrandWow.totals.current.net)}</td><td className={`wow-diff ${comparisonTone(allBrandWow.totals.diffNet)}`}>{signedInteger(allBrandWow.totals.diffNet)}</td><td><span className={`all-brand-wow-rate ${comparisonTone(allBrandWow.totals.netRate)}`}>{wowRateLabel(allBrandWow.totals.netRate)}</span></td></tr></tfoot>
           </table>
         </div>
+      </section>
+
+      <section data-workspace="wow" className={`section shop-brand-matrix-section shell ${modelTableCapture === "shop-brand-matrix" ? "model-capture-target" : ""}`} aria-labelledby="shop-brand-matrix-title">
+        <div className="section-heading shop-brand-matrix-heading">
+          <div><span className="section-number">BRANCH × BRAND</span><h2 id="shop-brand-matrix-title">Device รายสาขา – WoW และ +/- แยกแบรนด์</h2><p>{shopWowMatrix.previousWeek} {shortDateRange(shopWowMatrix.period.baseStart, shopWowMatrix.period.baseEnd)} เทียบ {shopWowMatrix.range.id} {shortDateRange(shopWowMatrix.period.currentStart, shopWowMatrix.period.currentEnd)} • {shopWowMatrix.period.currentDays} วันเท่ากัน{shopWowMatrix.period.currentDays > 0 && shopWowMatrix.period.currentDays < 7 ? " • สัปดาห์ยังไม่ครบ เทียบเฉพาะวันที่ตรงกัน" : ""} • {shopWowMatrix.metric === "qty" ? "QTY (เครื่อง)" : "Net Amount (฿)"} • {shopWowMatrix.rows.length} สาขา</p></div>
+          <div className="shop-brand-matrix-actions"><div className="segmented" role="group" aria-label="เลือกหน่วยตาราง WoW รายสาขาแยกแบรนด์"><button className={shopWowMatrixMetric === "qty" ? "selected" : ""} type="button" onClick={() => setShopWowMatrixMetric("qty")}>Qty</button><button className={shopWowMatrixMetric === "net" ? "selected" : ""} type="button" onClick={() => setShopWowMatrixMetric("net")}>Net Amount</button></div>{captureButton("shop-brand-matrix", "shop-brand-matrix-title")}</div>
+        </div>
+        <div className="shop-brand-matrix-wrap">
+          <table className="shop-brand-matrix-table">
+            <thead><tr><th>สาขา</th><th>{shopWowMatrix.previousWeek.replace("Week ", "WK")}</th><th>{shopWowMatrix.range.id.replace("Week ", "WK")}</th><th>+/-</th><th>%chg</th>{shopWowMatrix.brands.map((brand) => <th key={brand} className="brand-head" style={{ "--matrix-brand": brandColors[brand] ?? "#94a3b8" } as React.CSSProperties}>{brand}</th>)}</tr></thead>
+            <tbody>
+              <tr className="matrix-area-row"><th>{shopWowMatrix.area.shop}</th><td>{formatMatrixValue(shopWowMatrix.area.previous, shopWowMatrix.metric)}</td><td>{formatMatrixValue(shopWowMatrix.area.current, shopWowMatrix.metric)}</td><td className={comparisonTone(shopWowMatrix.area.diff)}>{formatMatrixDiff(shopWowMatrix.area.diff, shopWowMatrix.metric)}</td><td className={comparisonTone(shopWowMatrix.area.rate)}>{wowRateLabel(shopWowMatrix.area.rate)}</td>{shopWowMatrix.brands.map((brand) => { const diff = shopWowMatrix.area.brands[brand]?.diff ?? 0; return <td key={brand} className={comparisonTone(diff)}>{formatMatrixDiff(diff, shopWowMatrix.metric)}</td>; })}</tr>
+              {shopWowMatrix.rows.map((row) => <tr key={row.code}><th>{row.shop.replace(/^True Shop (at )?/, "")}</th><td>{formatMatrixValue(row.previous, shopWowMatrix.metric)}</td><td>{formatMatrixValue(row.current, shopWowMatrix.metric)}</td><td className={comparisonTone(row.diff)}>{formatMatrixDiff(row.diff, shopWowMatrix.metric)}</td><td className={comparisonTone(row.rate)}>{wowRateLabel(row.rate)}</td>{shopWowMatrix.brands.map((brand) => { const diff = row.brands[brand]?.diff ?? 0; return <td key={brand} className={comparisonTone(diff)}>{formatMatrixDiff(diff, shopWowMatrix.metric)}</td>; })}</tr>)}
+            </tbody>
+          </table>
+        </div>
+        <p className="shop-brand-matrix-note">แถวแรกคือภาพรวม Area (รวมสาขาที่แสดง) • เรียงสาขาตามยอด {shopWowMatrix.range.id.replace("Week ", "WK")} • ช่องแบรนด์คือ +/- เทียบสัปดาห์ก่อน • เปลี่ยน Week ได้จากปุ่มด้านบน และกรองสาขาได้จากตัวกรองสาขา{shopWowMatrix.metric === "net" ? " • Net แสดงเป็น K = พันบาท, M = ล้านบาท" : ""}</p>
       </section>
 
       <section data-workspace="overview product" className="kpi-grid shell">

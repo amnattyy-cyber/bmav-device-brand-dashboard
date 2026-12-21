@@ -13,6 +13,7 @@ Public interactive dashboard for BMA V - Central device performance, with monthl
 - Net Amount and QTY deltas, WoW percentages, brand/shop drivers, average selling value, shop contribution signals, and a targeted action summary
 - Per-brand WoW badges alongside the existing MoM badges, responsive to the selected week, metric, and shop filter
 - Compact All Brand WoW table with equal-day QTY and Net Amount base/current values, differences, percentage changes, sorting, and a Grand Total row
+- Device by shop WoW matrix (WoW page): previous/current week, +/-, %chg and the +/- for every brand per shop, with an Area total row, Qty/Net switch and Capture Table mode
 - Brand-colored Shop WoW table with one-brand selection, equal-day week labels, prorated QTY/Net targets, differences, WoW percentages, achievement colors, and every shop including No Target rows
 - Live `Daily_Sales_Model` analysis with one shared Brand, multi-model, and multi-shop filter set across every Model Performance table, including aggregated Daily/MTD totals, equal-day QTY/Net WoW, daily trend, branch ranking, and shop-level sales
 - Live BMA V Stock snapshot for the seven Focus models, aggregated by shop and model with balance, stock value, MTD days cover, 15-shop filtering, and a full-table capture mode
